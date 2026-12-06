@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Curvas de Crecimiento, Escalera K₁..K₉ y Frontera Espectral 16×16 — Proyecto Sudoku</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #0b1120;
+      --foreground: #e2e8f0;
+      --card: #111c33;
+      --border: #24385c;
+      --primary: #38bdf8;
+      --primary-foreground: #09111f;
+      --secondary: #1e293b;
+      --secondary-foreground: #cbd5e1;
+      --muted-foreground: #94a3b8;
+    }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto space-y-5 min-w-0">
+
+    <!-- Header -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-[var(--foreground)]">
+          Curvas Maestras (<span class="font-mono">n = 1..9</span>), Escalera <span class="font-mono">K₁..K₉</span> (9×9) &amp; Frontera Espectral 16×16
+        </h1>
+        <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+          MAT-01..06 · 8 vistas interactivas · H₄ ≅ ℂ²³⊕M₂(ℂ)⁵
+        </span>
+      </div>
+      <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+        Integra los conteos exactos <strong>K₃(4) (16×16, 32 díg.)</strong> y <strong>K₃(5) (25×25, 62 díg.)</strong>,
+        la <strong>escalera íntegra <span class="font-mono">K₁(3)..K₉(3) = S(3)</span> en 9×9</strong>,
+        el <strong>espectro exacto de los 28 módulos de Specht</strong> de <span class="font-mono">s₄[s₄]</span> en <strong>16×16</strong>
+        (<span class="font-mono">|𝒫₁₆| = 2.627.625</span>, <span class="font-mono">198</span> órbitas, <span class="font-mono">5</span> bloques no conmutativos <span class="font-mono">M₂(ℂ)</span>),
+        la <strong>cota de Eckart–Young</strong> del rango Tucker completo de <span class="font-mono">R₁₆</span> y la expansión exacta grado ≤ 2 (<span class="font-mono">5,962800240×10⁹⁸</span>).
+      </p>
+    </div>
+
+    <!-- View Tabs + Range Control -->
+    <div class="flex flex-wrap items-center justify-between gap-3 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+      <div class="flex flex-wrap gap-1.5" id="tabBar">
+        <button data-tab="log10"    class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border"></button>
+        <button data-tab="loglog"   class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border"></button>
+        <button data-tab="parallel" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border"></button>
+        <button data-tab="density"  class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border"></button>
+        <button data-tab="ladder9"  class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border"></button>
+        <button data-tab="orbits5"  class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border"></button>
+        <button data-tab="hecke16"  class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border"></button>
+        <button data-tab="tucker16" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition border"></button>
+      </div>
+      <div id="sliderWrap" class="flex items-center gap-3 text-xs">
+        <label class="flex items-center gap-2 text-[var(--muted-foreground)]">
+          Hasta base <span id="nMaxLabel" class="font-mono font-bold text-[var(--foreground)]">n = 9 (81×81)</span>
+          <input id="nMaxSlider" type="range" min="4" max="9" value="9" class="accent-[var(--primary)] w-24 sm:w-28" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Main Chart Panel -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 id="chartTitle" class="text-sm sm:text-base font-bold text-[var(--foreground)]"></h2>
+          <p id="chartSub" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+        </div>
+        <div id="quickGroupBtns" class="flex flex-wrap gap-1.5 text-xs"></div>
+      </div>
+
+      <!-- SVG Container -->
+      <div class="relative w-full overflow-x-auto">
+        <svg id="mainSvg" class="w-full min-w-[580px] block select-none" viewBox="0 0 920 430"></svg>
+        <div id="tooltip" class="hidden pointer-events-none fixed z-50 bg-[var(--card)] border border-[var(--border)] shadow-lg rounded-lg px-3 py-2 text-xs max-w-xs"></div>
+      </div>
+
+      <!-- Interactive Legend -->
+      <div id="legendBox" class="flex flex-wrap gap-2 pt-2 border-t border-[var(--border)]"></div>
+    </div>
+
+    <!-- 4 Key Discovery Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+        <div class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">1. Escalera Completa 9×9</div>
+        <div class="text-sm font-bold font-mono text-[var(--foreground)]">K₁(3)..K₉(3) = S(3)</div>
+        <p class="text-xs text-[var(--muted-foreground)]">Cerrada al 100% por la Fórmula Positiva Dual (<span class="font-mono">8,17 s</span> en <span class="font-mono">K₈=S(3)</span>). El pico de cliques no ordenados ocurre en <strong>k=7</strong> (<span class="font-mono">9,90×10¹⁷</span>).</p>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+        <div class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">2. Saturación Finita (k≥4)</div>
+        <div class="text-sm font-bold font-mono text-[var(--foreground)]">r_k / e^(−C(k,2))</div>
+        <p class="text-xs text-[var(--muted-foreground)]">Positivo en <span class="font-mono">k=2,3</span> (<span class="font-mono">+4,7%, +2,8%</span>), cruza a negativo en <strong>k=4 (−18,0%)</strong> y cae a <span class="font-mono">2,7×10⁻⁵</span> en <span class="font-mono">k=9</span>. El paso <span class="font-mono">7→8</span> mide <span class="font-mono">1,3373</span> (efecto `A18`).</p>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+        <div class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">3. K₃(5) Exacto (25×25)</div>
+        <div class="text-sm font-bold font-mono text-[var(--foreground)]">1,2016 × 10⁶¹ (62 díg.)</div>
+        <p class="text-xs text-[var(--muted-foreground)]">Contracción tensorial de 5 índices (<span class="font-mono">3,34 s</span>, 7 primos CRT). <span class="font-mono">e³·r₃(n)</span> converge con <span class="font-mono">+1/(2n²)</span>, cancelando <span class="font-mono">O(n⁻²)</span> en <span class="font-mono">cn̄/G → e⁻²</span> (<span class="font-mono">−0,24%</span>).</p>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1">
+        <div class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">4. Ruptura Espectral 170/170</div>
+        <div class="text-sm font-bold font-mono text-[var(--foreground)]">E₂(r) separa 100%</div>
+        <p class="text-xs text-[var(--muted-foreground)]">En las 170 órbitas válidas de Paper 5, <span class="font-mono">cn</span> distingue <span class="font-mono">127/170</span>, pero <span class="font-mono">E₂</span> (<span class="font-mono">K₄</span>) separa <strong>170/170 sin colisiones</strong> y crece estrictamente con <span class="font-mono">comps 1→4</span>.</p>
+      </div>
+    </div>
+
+    <!-- Exact 9x9 Ladder Table -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-sm font-bold text-[var(--foreground)]">Escalera Exacta Completa de Grillas en Sudoku `9×9` (<span class="font-mono">k = 1..9</span>)</h3>
+        <span class="text-xs text-[var(--muted-foreground)]">100% exacto · K₈_ord(3) = K₉_ord(3) = S(3) = 6.670.903.752.021.072.936.960</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border-collapse font-mono tabular-nums" id="ladderTable"></table>
+      </div>
+    </div>
+
+    <!-- Compact Reference Table n=1..9 -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-sm font-bold text-[var(--foreground)]">Tabla Maestra de Órdenes de Magnitud (<span class="font-mono">log₁₀(valor)</span> = dígitos aprox., <span class="font-mono">n = 1..9</span>)</h3>
+        <span class="text-xs text-[var(--muted-foreground)]">Valores exactos verificados; *S(4) expansión exacta grado ≤ 2: 5,962800240×10⁹⁸ (log₁₀ = 98,7755)</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border-collapse font-mono tabular-nums" id="dataTable"></table>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+const DATA = [
+  { n:1, base:1,  casillas:1,    l10_base:0.0000, l10_casillas:0.0000, l10_casos:0.3010,    l10_transp:0.0000,   l10_G:0.0000,   l10_Gdig:0.0000,  l10_geom:0.3010,   l10_alcance:0.3010,   l10_D:null,    l10_E:null,     l10_R:0.0000, l10_K3:null,    l10_S:0.0000,  P:0.000000, DG:0.000000, cnG:null },
+  { n:2, base:4,  casillas:16,   l10_base:0.6021, l10_casillas:1.2041, l10_casos:4.8165,    l10_transp:1.3802,   l10_G:1.2041,   l10_Gdig:0.6021,  l10_geom:2.1072,   l10_alcance:3.4874,   l10_D:0.8451,  l10_E:1.7482,   l10_R:0.4771, l10_K3:2.4594,  l10_S:2.4594,  P:0.466667, DG:0.437500, cnG:0.160714 },
+  { n:3, base:9,  casillas:81,   l10_base:0.9542, l10_casillas:1.9085, l10_casos:24.3834,   l10_transp:5.5598,   l10_G:4.6689,   l10_Gdig:3.7147,  l10_geom:6.5262,   l10_alcance:12.0860,  l10_D:4.2546,  l10_E:8.6225,   l10_R:1.7404, l10_K3:12.7157, l10_S:21.8242, P:0.385211, DG:0.385202, cnG:0.132832 },
+  { n:4, base:16, casillas:256,  l10_base:1.2041, l10_casillas:2.4082, l10_casos:77.0637,   l10_transp:13.3206,  l10_G:11.0417,  l10_Gdig:9.8376,  l10_geom:14.1031,  l10_alcance:27.4238,  l10_D:10.6200, l10_E:21.3606,  l10_R:4.0063, l10_K3:31.8323, l10_S:98.7755, P:0.378696, DG:0.378696, cnG:0.134581 },
+  { n:5, base:25, casillas:625,  l10_base:1.3979, l10_casillas:2.7959, l10_casos:188.1437,  l10_transp:25.1906,  l10_G:20.7918,  l10_Gdig:19.3939, l10_geom:25.2512,  l10_alcance:50.4419,  l10_D:20.3658, l10_E:40.8566,  l10_R:7.3438, l10_K3:61.0798, l10_S:null,    P:0.374938, DG:0.374938, cnG:0.135010 },
+  { n:6, base:36, casillas:1296, l10_base:1.5563, l10_casillas:3.1126, l10_casos:390.1349,  l10_transp:41.5705,  l10_G:34.2880,  l10_Gdig:32.7317, l10_geom:40.3037,  l10_alcance:81.8742,  l10_D:33.8595, l10_E:67.8465,  l10_R:null,   l10_K3:null,    l10_S:null,    P:0.372842, DG:0.372842, cnG:null },
+  { n:7, base:49, casillas:2401, l10_base:1.6902, l10_casillas:3.3804, l10_casos:722.7730,  l10_transp:62.7841,  l10_G:51.8340,  l10_Gdig:50.1438, l10_geom:59.5399,  l10_alcance:122.3240, l10_D:51.4040, l10_E:102.9370, l10_R:null,   l10_K3:null,    l10_S:null,    P:0.371553, DG:0.371553, cnG:null },
+  { n:8, base:64, casillas:4096, l10_base:1.8062, l10_casillas:3.6124, l10_casos:1233.0189, l10_transp:89.1034,  l10_G:73.6883,  l10_Gdig:71.8821, l10_geom:83.2004,  l10_alcance:172.3038, l10_D:73.2574, l10_E:146.6447, l10_R:null,   l10_K3:null,    l10_S:null,    P:0.370706, DG:0.370706, cnG:null },
+  { n:9, base:81, casillas:6561, l10_base:1.9085, l10_casillas:3.8170, l10_casos:1975.0578, l10_transp:120.7632, l10_G:100.0757, l10_Gdig:98.1672, l10_geom:111.4963, l10_alcance:232.2595, l10_D:99.6441, l10_E:199.4188, l10_R:null,   l10_K3:null,    l10_S:null,    P:0.370121, DG:0.370121, cnG:null }
+];
+
+const LADDER9 = [
+  { k:1, ord:'46.656',                        noord:'46.656',                    l10_ord:4.6689,  l10_noord:4.6689,  sat:1.000000, dbar:46656.00, note:'G(3) = 6⁶' },
+  { k:2, ord:'838.501.632',                   noord:'419.250.816',               l10_ord:8.9235,  l10_noord:8.6225,  sat:1.047088, dbar:17972.00, note:'G(3)·D(3) · +4,71% sobre e⁻¹' },
+  { k:3, ord:'5.196.557.037.312',             noord:'866.092.839.552',           l10_ord:12.7157, l10_noord:11.9376, sat:1.027724, dbar:6197.43,  note:'170 órbitas → 127 valores de cn' },
+  { k:4, ord:'9.631.742.544.322.560',         noord:'401.322.606.013.440',       l10_ord:15.9837, l10_noord:14.6035, sat:0.820053, dbar:1853.49,  note:'Cruce a saturación (−18,0%) · E₂ 170/170' },
+  { k:5, ord:'4.432.916.316.259.445.760',     noord:'36.940.969.302.162.048',    l10_ord:18.6467, l10_noord:16.5675, sat:0.441669, dbar:460.24,   note:'Mitad exacta · B₅=52 / |P₅|=35' },
+  { k:6, ord:'395.985.668.426.054.184.960',   noord:'549.980.095.036.186.368',   l10_ord:20.5977, l10_noord:17.7403, sat:0.125502, dbar:89.33,    note:'|P₆|=85 · 8 reps · 0,395 s' },
+  { k:7, ord:'4.988.306.754.935.644.815.360', noord:'989.743.403.757.072.384',   l10_ord:21.6980, l10_noord:17.9955, sat:0.013671, dbar:12.60,    note:'PICO no-ord · incluye muertos A18' },
+  { k:8, ord:'6.670.903.752.021.072.936.960', noord:'165.449.001.786.236.928',   l10_ord:21.8242, l10_noord:17.2187, sat:0.000462, dbar:1.3373,   note:'= S(3) exacto · 9ª grilla única' },
+  { k:9, ord:'6.670.903.752.021.072.936.960', noord:'18.383.222.420.692.992',    l10_ord:21.8242, l10_noord:16.2644, sat:0.000027, dbar:1.0000,   note:'S(3) Felgenhauer–Jarvis reproducido' }
+];
+
+const ORBITS5 = [
+  { label:'A18 (Anti)',   sub:'161 órb.', share:'54,47% másc.', mean_cn:6039.55, mean_e2:5394149.48, dens:0.295714, color:'#ef4444' },
+  { label:'comps = 1',    sub:'105 órb.', share:'62,99% aris.', mean_cn:6130.08, mean_e2:5593932.06, dens:0.297671, color:'#3b82f6' },
+  { label:'comps = 2',    sub:'46 órb.',  share:'29,18% aris.', mean_cn:6281.10, mean_e2:5928382.37, dens:0.300527, color:'#06b6d4' },
+  { label:'comps = 3',    sub:'16 órb.',  share:'7,17% aris.',  mean_cn:6416.25, mean_e2:6231694.62, dens:0.302759, color:'#10b981' },
+  { label:'comps = 4',    sub:'3 órb.',   share:'0,67% aris.',  mean_cn:6545.60, mean_e2:6522201.60, dens:0.304497, color:'#f59e0b' }
+];
+
+const SERIES = [
+  { key:'l10_casos',    label:'Casos 2^(n⁴)',          formula:'2^(n⁴)',               color:'#ef4444', dash:'',    group:'mega',  on:true  },
+  { key:'l10_S',        label:'Tableros S(n) [S-00]',  formula:'K_{n²}(n) (*n=4 MC)',  color:'#f59e0b', dash:'6,3', group:'mega',  on:true  },
+  { key:'l10_K3',       label:'Ternas K₃_ord(n)',      formula:'Retículo Π₃ (n=2..5)', color:'#d946ef', dash:'',    group:'super', on:true  },
+  { key:'l10_alcance',  label:'Alcance Máximo',        formula:'2(n!)^(2n+2)·(n²)!',   color:'#8b5cf6', dash:'',    group:'super', on:true  },
+  { key:'l10_E',        label:'Aristas E(n)',          formula:'G(n)·D(n)/2',          color:'#ec4899', dash:'',    group:'super', on:true  },
+  { key:'l10_transp',   label:'Transposiciones (n²)!', formula:'(n²)!',                color:'#06b6d4', dash:'4,3', group:'super', on:true  },
+  { key:'l10_geom',     label:'Transf. Geométricas',   formula:'2(n!)^(2n+2)',         color:'#6366f1', dash:'4,3', group:'super', on:true  },
+  { key:'l10_G',        label:'Grillas G(n)',          formula:'(n!)^(2n)',            color:'#2563eb', dash:'',    group:'core',  on:true  },
+  { key:'l10_D',        label:'Grado D(n)',            formula:'Compatibles/grilla',   color:'#10b981', dash:'6,2', group:'core',  on:true  },
+  { key:'l10_Gdig',     label:'Grillas/Dígito G/n²',   formula:'(n!)^(2n)/n²',         color:'#14b8a6', dash:'2,3', group:'core',  on:false },
+  { key:'l10_R',        label:'Códigos RR R(n)',       formula:'H_n(n) (n=1..5)',      color:'#eab308', dash:'',    group:'core',  on:true  },
+  { key:'l10_casillas', label:'Casillas n⁴',           formula:'n⁴',                   color:'#64748b', dash:'3,3', group:'poly',  on:true  },
+  { key:'l10_base',     label:'Base n²',               formula:'n²',                   color:'#94a3b8', dash:'2,4', group:'poly',  on:false }
+];
+
+const SPECHT16 = [
+  { lam:'(16)',       m:1, dim:1,      eigs:[13824],               b:1.00000, theta:0,     c4:0.000000 },
+  { lam:'(14,2)',     m:1, dim:104,    eigs:[-3456],               b:0.08434, theta:0,     c4:0.073992 },
+  { lam:'(13,3)',     m:1, dim:440,    eigs:[1728],                b:-0.01921,theta:0,     c4:0.000052 },
+  { lam:'(12,4)',     m:2, dim:1260,   eigs:[1296,-1152],          b:0.02000, theta:42.15, c4:0.000001 },
+  { lam:'(12,2,2)',   m:1, dim:2640,   eigs:[576],                 b:0.01066, theta:0,     c4:0.000000 },
+  { lam:'(11,4,1)',   m:1, dim:10752,  eigs:[-576],                b:-0.00182,theta:0,     c4:0.000000 },
+  { lam:'(11,3,2)',   m:1, dim:13860,  eigs:[-144],                b:-0.00568,theta:0,     c4:0.000000 },
+  { lam:'(10,6)',     m:2, dim:3640,   eigs:[487.95,-679.95],      b:0.00266, theta:36.42, c4:0.000000, irr:'-96 ± 96√37' },
+  { lam:'(10,5,1)',   m:1, dim:20020,  eigs:[432],                 b:0.00084, theta:0,     c4:0.000000 },
+  { lam:'(10,4,2)',   m:2, dim:38220,  eigs:[260.37,-212.37],      b:0.00209, theta:42.47, c4:0.000000, irr:'+24 ± 24√97' },
+  { lam:'(10,2,2,2)', m:1, dim:23100,  eigs:[-48],                 b:0.00344, theta:0,     c4:0.000000 },
+  { lam:'(9,6,1)',    m:1, dim:24960,  eigs:[-288],                b:-0.00037,theta:0,     c4:0.000000 },
+  { lam:'(9,5,2)',    m:1, dim:65520,  eigs:[192],                 b:-0.00021,theta:0,     c4:0.000000 },
+  { lam:'(9,4,3)',    m:1, dim:69888,  eigs:[-96],                 b:-0.00018,theta:0,     c4:0.000000 },
+  { lam:'(9,4,2,1)',  m:1, dim:180180, eigs:[48],                  b:-0.00106,theta:0,     c4:0.000000 },
+  { lam:'(8,8)',      m:1, dim:1430,   eigs:[576],                 b:0.00118, theta:0,     c4:0.000000 },
+  { lam:'(8,6,2)',    m:2, dim:68640,  eigs:[55.14,-167.14],       b:0.00040, theta:20.45, c4:0.000000, irr:'-56 ± 8√193' },
+  { lam:'(8,5,2,1)',  m:1, dim:266240, eigs:[-72],                 b:0.00025, theta:0,     c4:0.000000 },
+  { lam:'(8,4,4)',    m:2, dim:60060,  eigs:[128,-144],            b:0.00063, theta:41.58, c4:0.000000 },
+  { lam:'(8,4,2,2)',  m:1, dim:262080, eigs:[8],                   b:0.00021, theta:0,     c4:0.000000 },
+  { lam:'(7,7,1,1)',  m:1, dim:32032,  eigs:[144],                 b:-0.00013,theta:0,     c4:0.000000 },
+  { lam:'(7,6,3)',    m:1, dim:91520,  eigs:[96],                  b:-0.00005,theta:0,     c4:0.000000 },
+  { lam:'(7,5,3,1)',  m:1, dim:416988, eigs:[-16],                 b:-0.00022,theta:0,     c4:0.000000 },
+  { lam:'(7,4,4,1)',  m:1, dim:240240, eigs:[48],                  b:-0.00001,theta:0,     c4:0.000000 },
+  { lam:'(6,6,4)',    m:1, dim:51480,  eigs:[-64],                 b:0.00012, theta:0,     c4:0.000000 },
+  { lam:'(6,6,2,2)',  m:1, dim:150150, eigs:[32],                  b:0.00021, theta:0,     c4:0.000000 },
+  { lam:'(6,4,4,2)',  m:1, dim:336336, eigs:[-16],                 b:-0.00001,theta:0,     c4:0.000000 },
+  { lam:'(4,4,4,4)',  m:1, dim:24024,  eigs:[24],                  b:0.00011, theta:0,     c4:0.000000 }
+];
+
+const TRUNC9 = [
+  { step:'Top 1\n(trivial)', dims:'1/280',   err:-0.20716, col:'#ef4444' },
+  { step:'Top 2\n+V₂(7,2)',  dims:'28/280',  err:-0.08131, col:'#f59e0b' },
+  { step:'Top 3\n+(6,3)',    dims:'76/280',  err:-0.00426, col:'#38bdf8' },
+  { step:'Top 4\n+(4,4,1)',  dims:'160/280', err:-0.00274, col:'#3b82f6' },
+  { step:'Todas\n(5 irreps)',dims:'280/280', err: 0.00000, col:'#10b981' }
+];
+
+const TABS = [
+  { id:'log10',    name:'1. Log₁₀ (n=1..9)' },
+  { id:'loglog',   name:'2. Doble-Log' },
+  { id:'parallel', name:'3. Zoom G vs D' },
+  { id:'density',  name:'4. P(n)→1/e & cn̄→e⁻²' },
+  { id:'ladder9',  name:'5. Escalera K₁..K₉ (9×9)' },
+  { id:'orbits5',  name:'6. 170 Órbitas (Paper 5)' },
+  { id:'hecke16',  name:'7. Espectro Hecke 16×16' },
+  { id:'tucker16', name:'8. Rango Tucker & Conv.' }
+];
+
+let curTab = 'hecke16';
+let nMax = 9;
+let ladderMode = 'counts'; // 'counts' | 'sat'
+let orbitMetric = 'e2';    // 'e2' | 'cn' | 'dens'
+let tuckerMode = 'eckart'; // 'eckart' | 'trunc9'
+
+function getThemeColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const g = (v, fb) => cs.getPropertyValue(v).trim() || fb;
+  return {
+    fg: g('--foreground', '#e2e8f0'),
+    muted: g('--muted-foreground', '#94a3b8'),
+    border: g('--border', '#334155'),
+    card: g('--card', '#1e293b'),
+    primary: g('--primary', '#3b82f6'),
+    primaryFg: g('--primary-foreground', '#ffffff'),
+    secondary: g('--secondary', '#334155')
+  };
+}
+
+function fmtSciFromL10(l10) {
+  if (l10 === null || l10 === undefined) return '—';
+  if (l10 < 5) return Math.round(Math.pow(10, l10)).toLocaleString('es-ES');
+  const exp = Math.floor(l10);
+  const mant = Math.pow(10, l10 - exp).toFixed(2).replace('.', ',');
+  return `${mant} × 10^${exp}`;
+}
+
+function renderTabs() {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    const id = btn.dataset.tab;
+    const t = TABS.find(x => x.id === id);
+    btn.textContent = t.name;
+    if (id === curTab) {
+      btn.style.background = 'var(--primary)';
+      btn.style.color = 'var(--primary-foreground)';
+      btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--muted-foreground)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  });
+  document.getElementById('sliderWrap').style.display = (['ladder9','orbits5','hecke16','tucker16'].includes(curTab)) ? 'none' : 'flex';
+}
+
+function renderQuickBtns() {
+  const box = document.getElementById('quickGroupBtns');
+  if (curTab === 'ladder9') {
+    box.innerHTML = `
+      <button onclick="setLadderMode('counts')" class="px-2.5 py-1 rounded border ${ladderMode==='counts'?'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]':'border-[var(--border)] text-[var(--foreground)]'}">Conteo log₁₀(K_k) y d̄</button>
+      <button onclick="setLadderMode('sat')" class="px-2.5 py-1 rounded border ${ladderMode==='sat'?'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]':'border-[var(--border)] text-[var(--foreground)]'}">Saturación r_k / e^(−C(k,2))</button>
+    `;
+    return;
+  }
+  if (curTab === 'hecke16') {
+    box.innerHTML = `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-3 rounded-full inline-block" style="background:#38bdf8"></span> 23 módulos con m_λ = 1 (autovalor entero en M_⊥^(4))</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-3 rounded-full inline-block" style="background:#f59e0b"></span> 5 bloques no conmutativos M₂(ℂ) (m_λ = 2 · ángulos θ_λ hasta 42,47°)</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-3 rounded-full inline-block" style="background:#10b981"></span> V₂ = S^(14,2) (concentra el 99,927% de los 4-ciclos)</span>
+    `;
+    return;
+  }
+  if (curTab === 'tucker16') {
+    box.innerHTML = tuckerMode === 'eckart' ? `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-1 rounded inline-block" style="background:#f59e0b"></span> Cota inferior Eckart–Young en R₁₆: 0,99983 · √(1 − r/n) (n = 2.627.625)</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-0.5 inline-block border-t-2 border-dashed" style="border-color:#ef4444"></span> Error 10% exige ≥ 99,00% del rango (2.601.340 modos)</span>
+    ` : `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-2.5 rounded-sm inline-block" style="background:#38bdf8"></span> Error relativo vs S(3) exacto al incluir progresivamente las 5 irreps de S₉</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-2.5 rounded-sm inline-block" style="background:#10b981"></span> 0,00000% exacto con las 5 irreps (280/280)</span>
+    `;
+    return;
+  }
+  if (curTab === 'orbits5') {
+    box.innerHTML = `
+      <button onclick="setOrbitMetric('e2')" class="px-2.5 py-1 rounded border ${orbitMetric==='e2'?'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]':'border-[var(--border)] text-[var(--foreground)]'}">Pares E₂ (K₄ · 170/170)</button>
+      <button onclick="setOrbitMetric('cn')" class="px-2.5 py-1 rounded border ${orbitMetric==='cn'?'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]':'border-[var(--border)] text-[var(--foreground)]'}">Vecinos cn (K₃ · 127/170)</button>
+      <button onclick="setOrbitMetric('dens')" class="px-2.5 py-1 rounded border ${orbitMetric==='dens'?'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]':'border-[var(--border)] text-[var(--foreground)]'}">Densidad interna N(M_r)</button>
+    `;
+    return;
+  }
+  if (curTab === 'hecke16') { box.innerHTML = ''; return; }
+  if (curTab === 'tucker16') {
+    box.innerHTML = `
+      <button onclick="setTuckerMode('eckart')" class="px-2.5 py-1 rounded border ${tuckerMode==='eckart'?'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]':'border-[var(--border)] text-[var(--foreground)]'}">Eckart–Young R₁₆ (16×16)</button>
+      <button onclick="setTuckerMode('trunc9')" class="px-2.5 py-1 rounded border ${tuckerMode==='trunc9'?'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]':'border-[var(--border)] text-[var(--foreground)]'}">Truncamiento 5 irreps (9×9)</button>
+    `;
+    return;
+  }
+  if (curTab === 'parallel' || curTab === 'density') { box.innerHTML = ''; return; }
+  box.innerHTML = `
+    <button onclick="setPreset('all')" class="px-2.5 py-1 rounded border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]">Todas</button>
+    <button onclick="setPreset('no_casos')" class="px-2.5 py-1 rounded border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]">Sin 2^(n⁴) (mejor zoom)</button>
+    <button onclick="setPreset('grillas')" class="px-2.5 py-1 rounded border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)]">Solo Familia Grillas + K₃</button>
+  `;
+}
+
+window.setLadderMode = m => { ladderMode = m; draw(); };
+window.setOrbitMetric = m => { orbitMetric = m; draw(); };
+window.setTuckerMode = m => { tuckerMode = m; draw(); };
+window.setPreset = function(mode) {
+  SERIES.forEach(s => {
+    if (mode === 'all') s.on = true;
+    else if (mode === 'no_casos') s.on = (s.key !== 'l10_casos');
+    else if (mode === 'grillas') s.on = ['l10_G','l10_D','l10_Gdig','l10_geom','l10_transp','l10_E','l10_alcance','l10_R','l10_K3'].includes(s.key);
+  });
+  draw();
+};
+
+function renderLegend(activeSeries) {
+  const box = document.getElementById('legendBox');
+  if (curTab === 'density') {
+    box.innerHTML = `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-1 rounded inline-block" style="background:#10b981"></span> D(n)/G(n) → 1/e = 36,79%</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-0.5 inline-block border-t-2 border-dashed" style="border-color:#f59e0b"></span> (1/e)(1 + 1/(2n²))</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-1 rounded inline-block" style="background:#d946ef"></span> cn̄(n)/G(n) → e⁻² = 13,53% (exacto n=2..5)</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-0.5 inline-block border-t-2 border-dotted" style="border-color:#ef4444"></span> Asíntotas 1/e y e⁻²</span>
+    `;
+    return;
+  }
+  if (curTab === 'ladder9') {
+    if (ladderMode === 'counts') {
+      box.innerHTML = `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-1 rounded inline-block" style="background:#3b82f6"></span> log₁₀ K_k_ord(3) (sube hasta S(3) = 10²¹,⁸²)</span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-1 rounded inline-block" style="background:#f59e0b"></span> log₁₀ K_k_no_ord(3) (pico máximo en k=7!)</span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-1 rounded inline-block" style="background:#10b981"></span> log₁₀ Extensión media d̄_(k−1→k) (cae de 46.656 a 1,00)</span>
+      `;
+    } else {
+      box.innerHTML = `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-1 rounded inline-block" style="background:#d946ef"></span> log₁₀(r_k / e^(−C(k,2))) — desviación vs independencia</span>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-0.5 inline-block border-t-2 border-dashed" style="border-color:#ef4444"></span> Línea 0 (modelo independiente e^(−C(k,2))): cruce exacto en k=4</span>
+      `;
+    }
+    return;
+  }
+  if (curTab === 'hecke16') {
+    box.innerHTML = `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-3 rounded-full inline-block" style="background:#38bdf8"></span> 23 módulos con m_λ = 1 (autovalor entero en M_⊥^(4))</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-3 rounded-full inline-block" style="background:#f59e0b"></span> 5 bloques no conmutativos M₂(ℂ) (m_λ = 2 · ángulos θ_λ hasta 42,47°)</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-3 rounded-full inline-block" style="background:#10b981"></span> V₂ = S^(14,2) (concentra el 99,927% de los 4-ciclos)</span>
+    `;
+    return;
+  }
+  if (curTab === 'tucker16') {
+    box.innerHTML = tuckerMode === 'eckart' ? `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-1 rounded inline-block" style="background:#f59e0b"></span> Cota inferior Eckart–Young en R₁₆: 0,99983 · √(1 − r/n) (n = 2.627.625)</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-0.5 inline-block border-t-2 border-dashed" style="border-color:#ef4444"></span> Error 10% exige ≥ 99,00% del rango (2.601.340 modos)</span>
+    ` : `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-2.5 rounded-sm inline-block" style="background:#38bdf8"></span> Error relativo vs S(3) exacto al incluir progresivamente las 5 irreps de S₉</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-2.5 rounded-sm inline-block" style="background:#10b981"></span> 0,00000% exacto con las 5 irreps (280/280)</span>
+    `;
+    return;
+  }
+  if (curTab === 'orbits5') {
+    box.innerHTML = `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-2.5 rounded-sm inline-block" style="background:#ef4444"></span> 161 Anti-Grillas A18 (ahogan el complemento)</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-2.5 rounded-sm inline-block" style="background:#3b82f6"></span> 170 Órbitas Válidas agrupadas por componentes conexas comps = 1, 2, 3, 4</span>
+    `;
+    return;
+  }
+  box.innerHTML = '';
+  activeSeries.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs transition';
+    btn.style.borderColor = s.on ? s.color : 'var(--border)';
+    btn.style.opacity = s.on ? '1' : '0.45';
+    btn.style.color = 'var(--foreground)';
+    btn.innerHTML = `<span class="w-3 h-1.5 rounded-sm inline-block" style="background:${s.color}"></span><span>${s.label}</span>`;
+    btn.onclick = () => { s.on = !s.on; draw(); };
+    box.appendChild(btn);
+  });
+}
+
+function showTip(evt, html) {
+  const tip = document.getElementById('tooltip');
+  tip.innerHTML = html;
+  tip.classList.remove('hidden');
+  const x = Math.min(window.innerWidth - 280, evt.clientX + 14);
+  const y = Math.max(12, evt.clientY - 24);
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+}
+function hideTip() { document.getElementById('tooltip').classList.add('hidden'); }
+
+function draw() {
+  renderTabs();
+  renderQuickBtns();
+  const tc = getThemeColors();
+  const svg = document.getElementById('mainSvg');
+  const W = 920, H = 430;
+  const pad = { l: 78, r: 34, t: 26, b: 50 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const titleEl = document.getElementById('chartTitle');
+  const subEl = document.getElementById('chartSub');
+  let html = '';
+
+  // TAB 7: HECKE H_4 SPECTRUM (28 SPECHT MODULES IN 16x16)
+  if (curTab === 'hecke16') {
+    renderLegend([]);
+    titleEl.textContent = 'Espectro Exacto de M_⊥^(4) sobre los 28 Módulos de Specht de s₄[s₄] (16×16 · |𝒫₁₆| = 2.627.625)';
+    subEl.textContent = 'Eje X: log₁₀ dim(S^λ). Eje Y: signo(λ)·log₁₀(1 + |λ|). Pasa el cursor por cada punto para ver autovalores exactos, pares irracionales y ángulo θ_λ.';
+    const xS = d => pad.l + (Math.log10(Math.max(1, d)) / 6.0) * pw;
+    const yTransform = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+    const yMax = 4.35, yMin = -3.85;
+    const yS = v => pad.t + ph - ((yTransform(v) - yMin) / (yMax - yMin)) * ph;
+
+    [-3456, -576, -64, 0, 8, 64, 576, 3456, 13824].forEach(val => {
+      const yy = yS(val);
+      const isZero = (val === 0);
+      html += `<line x1="${pad.l}" y1="${yy.toFixed(1)}" x2="${W-pad.r}" y2="${yy.toFixed(1)}" stroke="${isZero?'#ef4444':tc.border}" stroke-opacity="${isZero?0.7:0.35}" ${isZero?'stroke-dasharray="5,4"':''} />`;
+      html += `<text x="${pad.l-10}" y="${(yy+4).toFixed(1)}" text-anchor="end" fill="${isZero?'#ef4444':tc.muted}" font-size="11" font-family="monospace">${val>0?'+'+val:val}</text>`;
+    });
+    for (let p = 0; p <= 6; p++) {
+      const xx = pad.l + (p / 6.0) * pw;
+      html += `<line x1="${xx.toFixed(1)}" y1="${pad.t}" x2="${xx.toFixed(1)}" y2="${H-pad.b}" stroke="${tc.border}" stroke-opacity="0.22" />`;
+      html += `<text x="${xx.toFixed(1)}" y="${H-pad.b+20}" text-anchor="middle" fill="${tc.muted}" font-size="11" font-family="monospace">10^${p}</text>`;
+    }
+    html += `<text x="${pad.l + pw/2}" y="${H-8}" text-anchor="middle" fill="${tc.muted}" font-size="11">Dimensión del módulo de Specht dim(S^λ) (escala log₁₀)</text>`;
+
+    SPECHT16.forEach(s => {
+      const xx = xS(s.dim);
+      if (s.eigs.length === 2) {
+        html += `<line x1="${xx.toFixed(1)}" y1="${yS(s.eigs[0]).toFixed(1)}" x2="${xx.toFixed(1)}" y2="${yS(s.eigs[1]).toFixed(1)}" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="3,2" stroke-opacity="0.7" />`;
+      }
+      s.eigs.forEach(ev => {
+        const yy = yS(ev);
+        const col = (s.lam === '(14,2)') ? '#10b981' : (s.m === 2 ? '#f59e0b' : '#38bdf8');
+        const rad = (s.lam === '(14,2)' || s.lam === '(16)' || s.m === 2) ? 6.0 : 4.5;
+        const irrTxt = s.irr ? `<br/>Exacto: <span class='font-mono'>${s.irr}</span>` : '';
+        const m2Txt = s.m === 2 ? `<br/>Bloque M₂(ℂ): <strong>θ_λ = ${s.theta.toFixed(2)}°</strong> (NO conmuta)` : '<br/>Multiplicidad m_λ = 1 (entero)';
+        const tip = `<strong style="color:${col}">S^${s.lam}</strong> (dim = ${s.dim.toLocaleString('es-ES')})<br/>eig(M_⊥): <span class='font-mono'>${ev>0?'+'+ev:ev}</span>${irrTxt}<br/>eig(B_norm): <span class='font-mono'>${s.b}</span>${m2Txt}${s.c4>0?`<br/>4-ciclos: <strong>+${s.c4.toFixed(6)}%</strong>`:''}`;
+        html += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="${rad}" fill="${col}" stroke="${tc.card}" stroke-width="1.5" class="cursor-pointer" data-tip="${tip.replace(/"/g,'&quot;')}" />`;
+      });
+      if (['(16)','(14,2)','(13,3)','(12,4)','(10,6)','(8,4,2,2)','(7,5,3,1)'].includes(s.lam)) {
+        const yy = yS(s.eigs[0]);
+        const dx = s.lam === '(16)' ? 10 : (s.dim > 200000 ? -8 : 8);
+        const anch = s.dim > 200000 ? 'end' : 'start';
+        html += `<text x="${(xx+dx).toFixed(1)}" y="${(yy-6).toFixed(1)}" text-anchor="${anch}" fill="${tc.fg}" font-size="10.5" font-family="monospace">${s.lam}</text>`;
+      }
+    });
+    svg.innerHTML = html;
+    bindTips();
+    return;
+  }
+
+  // TAB 8: TUCKER ECKART-YOUNG BOUND (16x16) & 9x9 IRREP TRUNCATION
+  if (curTab === 'tucker16') {
+    renderLegend([]);
+    if (tuckerMode === 'eckart') {
+      titleEl.textContent = 'Cota Inferior de Eckart–Young sobre R₁₆ (Rango Tucker Completo 2.627.625 / 2.627.625)';
+      subEl.textContent = 'Gershgorin 3.114,3× prueba σ_max/σ_min = 1,000170: incluso reteniendo 99% del rango, el error relativo Frobenius es ≥ 10,00%.';
+      const xS = p => pad.l + (p / 100.0) * pw;
+      const yS = e => pad.t + ph - (e / 100.0) * ph;
+      for (let v = 0; v <= 100; v += 20) {
+        const yy = yS(v), xx = xS(v);
+        html += `<line x1="${pad.l}" y1="${yy}" x2="${W-pad.r}" y2="${yy}" stroke="${tc.border}" stroke-opacity="0.38" />`;
+        html += `<text x="${pad.l-10}" y="${yy+4}" text-anchor="end" fill="${tc.muted}" font-size="11.5" font-family="monospace">${v}%</text>`;
+        html += `<line x1="${xx}" y1="${pad.t}" x2="${xx}" y2="${H-pad.b}" stroke="${tc.border}" stroke-opacity="0.22" />`;
+        html += `<text x="${xx}" y="${H-pad.b+20}" text-anchor="middle" fill="${tc.muted}" font-size="11.5" font-family="monospace">${v}%</text>`;
+      }
+      html += `<text x="${pad.l + pw/2}" y="${H-8}" text-anchor="middle" fill="${tc.muted}" font-size="11">Porcentaje de rango Tucker retenido r / 2.627.625</text>`;
+      const sratio = 0.99983001;
+      const pts = [];
+      for (let p = 0; p <= 100; p += 1) {
+        const err = Math.sqrt(Math.max(0, 1 - p/100.0)) * sratio * 100.0;
+        pts.push(`${xS(p).toFixed(1)},${yS(err).toFixed(1)}`);
+      }
+      const areaPts = `${xS(0).toFixed(1)},${yS(0).toFixed(1)} ` + pts.join(' ') + ` ${xS(100).toFixed(1)},${yS(0).toFixed(1)}`;
+      html += `<polygon points="${areaPts}" fill="#f59e0b" fill-opacity="0.14" />`;
+      html += `<polyline fill="none" stroke="#f59e0b" stroke-width="3" points="${pts.join(' ')}" />`;
+      // Highlight key checkpoints
+      [10, 50, 90, 99, 99.99].forEach(p => {
+        const err = Math.sqrt(Math.max(0, 1 - p/100.0)) * sratio * 100.0;
+        const modes = Math.round(2627625 * p / 100.0);
+        const xx = xS(p), yy = yS(err);
+        const tip = `<strong>Rango retenido: ${p}%</strong> (${modes.toLocaleString('es-ES')} modos)<br/>Error Frobenius mínimo: <strong style="color:#f59e0b">≥ ${err.toFixed(2)}%</strong>`;
+        html += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="5.5" fill="#ef4444" stroke="${tc.card}" stroke-width="1.5" class="cursor-pointer" data-tip="${tip.replace(/"/g,'&quot;')}" />`;
+        if (p !== 99.99) {
+          html += `<text x="${(xx-8).toFixed(1)}" y="${(yy-10).toFixed(1)}" text-anchor="end" fill="${tc.fg}" font-size="11" font-family="monospace">${p}% → ≥${err.toFixed(1)}%</text>`;
+        }
+      });
+    } else {
+      titleEl.textContent = 'Calibración Exacta: Truncamiento por Irreps de S₉ en 9×9 (280 estados → 5 irreps)';
+      subEl.textContent = 'Error relativo respecto de S(3) exacto. En 16×16, el modo trivial + grado ≤ 2 llevan S_MF = 5,95838×10⁹⁸ a 5,962800240×10⁹⁸ (+0,074135%).';
+      const yMax = 0.25;
+      const yS = v => pad.t + ph - (Math.abs(v) / yMax) * ph;
+      for (let i = 0; i <= 5; i++) {
+        const v = i * 0.05, yy = yS(v);
+        html += `<line x1="${pad.l}" y1="${yy}" x2="${W-pad.r}" y2="${yy}" stroke="${tc.border}" stroke-opacity="0.38" />`;
+        html += `<text x="${pad.l-10}" y="${yy+4}" text-anchor="end" fill="${tc.muted}" font-size="11.5" font-family="monospace">-${v.toFixed(2)}%</text>`;
+      }
+      const bw = pw / TRUNC9.length;
+      TRUNC9.forEach((d, idx) => {
+        const cx = pad.l + (idx + 0.5) * bw, wbar = bw * 0.52;
+        const hbar = Math.max(4, (Math.abs(d.err) / yMax) * ph);
+        const yy = pad.t + ph - hbar;
+        const tip = `<strong>${d.step.replace('\n',' ')}</strong><br/>Dimensión: ${d.dims}<br/>Error vs S(3): <strong>${d.err.toFixed(5)}%</strong>`;
+        html += `<rect x="${(cx-wbar/2).toFixed(1)}" y="${yy.toFixed(1)}" width="${wbar.toFixed(1)}" height="${hbar.toFixed(1)}" rx="6" fill="${d.col}" fill-opacity="0.85" class="cursor-pointer" data-tip="${tip.replace(/"/g,'&quot;')}" />`;
+        html += `<text x="${cx.toFixed(1)}" y="${(yy-8).toFixed(1)}" text-anchor="middle" fill="${tc.fg}" font-size="11.5" font-weight="700" font-family="monospace">${d.err.toFixed(4)}%</text>`;
+        const lines = d.step.split('\n');
+        html += `<text x="${cx.toFixed(1)}" y="${H-pad.b+17}" text-anchor="middle" fill="${tc.fg}" font-size="11">${lines[0]}</text>`;
+        html += `<text x="${cx.toFixed(1)}" y="${H-pad.b+32}" text-anchor="middle" fill="${tc.muted}" font-size="10.5">${lines[1]} (${d.dims})</text>`;
+      });
+    }
+    svg.innerHTML = html;
+    bindTips();
+    return;
+  }
+
+  // TAB 5: FULL 9x9 LADDER K_1..K_9
+  if (curTab === 'ladder9') {
+    renderLegend([]);
+    const xS = k => pad.l + ((k - 1) / 8) * pw;
+    if (ladderMode === 'counts') {
+      titleEl.textContent = 'Escalera Exacta Completa de Grillas en Sudoku 9×9 (k = 1 hasta k = 9 = S(3))';
+      subEl.textContent = 'Ordenados K_k_ord(3), No Ordenados K_k_no_ord(3) (pico en k=7!) y Extensión media d̄_(k−1→k) en escala log₁₀.';
+      const yMax = 24;
+      const yS = v => pad.t + ph - (v / yMax) * ph;
+      for (let yv = 0; yv <= 24; yv += 4) {
+        const yy = yS(yv);
+        html += `<line x1="${pad.l}" y1="${yy}" x2="${W-pad.r}" y2="${yy}" stroke="${tc.border}" stroke-opacity="0.4" />`;
+        html += `<text x="${pad.l-10}" y="${yy+4}" text-anchor="end" fill="${tc.muted}" font-size="12" font-family="monospace">10^${yv}</text>`;
+      }
+      LADDER9.forEach(d => {
+        const xx = xS(d.k);
+        html += `<line x1="${xx}" y1="${pad.t}" x2="${xx}" y2="${H-pad.b}" stroke="${tc.border}" stroke-opacity="0.22" />`;
+        html += `<text x="${xx}" y="${H-pad.b+20}" text-anchor="middle" fill="${tc.muted}" font-size="12" font-family="monospace">k=${d.k}</text>`;
+        html += `<text x="${xx}" y="${H-pad.b+35}" text-anchor="middle" fill="${tc.muted}" font-size="10.5" opacity="0.75" font-family="monospace">${d.k===9?'S(3)':(d.k===8?'=S(3)':'d̄='+d.dbar.toFixed(d.dbar<10?2:0))}</text>`;
+      });
+      const ordPts = LADDER9.map(d => `${xS(d.k).toFixed(1)},${yS(d.l10_ord).toFixed(1)}`).join(' ');
+      const noPts  = LADDER9.map(d => `${xS(d.k).toFixed(1)},${yS(d.l10_noord).toFixed(1)}`).join(' ');
+      const dbPts  = LADDER9.map(d => `${xS(d.k).toFixed(1)},${yS(Math.log10(d.dbar)).toFixed(1)}`).join(' ');
+      html += `<polyline fill="none" stroke="#3b82f6" stroke-width="3" points="${ordPts}" />`;
+      html += `<polyline fill="none" stroke="#f59e0b" stroke-width="2.6" stroke-dasharray="6,3" points="${noPts}" />`;
+      html += `<polyline fill="none" stroke="#10b981" stroke-width="2.4" stroke-dasharray="3,2" points="${dbPts}" />`;
+      LADDER9.forEach(d => {
+        const xx = xS(d.k);
+        const tip = `<strong>Escalón k=${d.k} en 9×9</strong><br/>K_${d.k}_ord: <span class='font-mono'>${d.ord}</span><br/>K_${d.k}_no_ord: <span class='font-mono'>${d.noord}</span><br/>d̄_(k−1→k): <span class='font-mono'>${d.dbar.toLocaleString('es-ES')}</span><br/>r_k / e^(−C(k,2)): <span class='font-mono'>${d.sat.toFixed(6)}</span><br/><span style='opacity:0.8'>${d.note}</span>`;
+        html += `<circle cx="${xx}" cy="${yS(d.l10_ord)}" r="5" fill="#3b82f6" stroke="${tc.card}" stroke-width="1.5" class="cursor-pointer" data-tip="${tip.replace(/"/g,'&quot;')}" />`;
+        html += `<circle cx="${xx}" cy="${yS(d.l10_noord)}" r="4.5" fill="#f59e0b" stroke="${tc.card}" stroke-width="1.4" class="cursor-pointer" data-tip="${tip.replace(/"/g,'&quot;')}" />`;
+        html += `<circle cx="${xx}" cy="${yS(Math.log10(d.dbar))}" r="4.2" fill="#10b981" stroke="${tc.card}" stroke-width="1.3" class="cursor-pointer" data-tip="${tip.replace(/"/g,'&quot;')}" />`;
+      });
+      // Peak annotation at k=7 no_ord
+      html += `<text x="${xS(7)}" y="${yS(17.9955)-11}" text-anchor="middle" fill="#f59e0b" font-size="11.5" font-weight="700" font-family="monospace">Pico k=7 (9,90×10¹⁷)</text>`;
+      html += `<text x="${xS(9)-4}" y="${yS(21.8242)-11}" text-anchor="end" fill="#3b82f6" font-size="11.5" font-weight="700" font-family="monospace">S(3) = 6,67×10²¹</text>`;
+    } else {
+      titleEl.textContent = 'Curva de Saturación Finita en 9×9: log₁₀( r_k / e^(−C(k,2)) ) para k = 1..9';
+      subEl.textContent = 'Positivo en k=2,3 (correlación de pares domina), cruza a negativo exactamente en k=4 (−18,0%) y se desploma 4,6 órdenes al llegar a S(3).';
+      const yMin = -5, yMax = 0.5;
+      const yS = v => pad.t + ph - ((v - yMin) / (yMax - yMin)) * ph;
+      for (let yv = -5; yv <= 0.01; yv += 1) {
+        const yy = yS(yv);
+        html += `<line x1="${pad.l}" y1="${yy}" x2="${W-pad.r}" y2="${yy}" stroke="${tc.border}" stroke-opacity="0.4" />`;
+        html += `<text x="${pad.l-10}" y="${yy+4}" text-anchor="end" fill="${tc.muted}" font-size="12" font-family="monospace">${yv===0?'1× (0)':('10^'+yv)}</text>`;
+      }
+      const y0 = yS(0);
+      html += `<line x1="${pad.l}" y1="${y0}" x2="${W-pad.r}" y2="${y0}" stroke="#ef4444" stroke-width="2" stroke-dasharray="5,4" />`;
+      html += `<text x="${W-pad.r-6}" y="${y0-7}" text-anchor="end" fill="#ef4444" font-size="11.5" font-weight="700" font-family="monospace">Modelo independiente e^(−C(k,2))</text>`;
+      const pts = LADDER9.map(d => `${xS(d.k).toFixed(1)},${yS(Math.log10(d.sat)).toFixed(1)}`).join(' ');
+      html += `<polyline fill="none" stroke="#d946ef" stroke-width="3" points="${pts}" />`;
+      LADDER9.forEach(d => {
+        const xx = xS(d.k), yy = yS(Math.log10(d.sat));
+        html += `<line x1="${xx}" y1="${pad.t}" x2="${xx}" y2="${H-pad.b}" stroke="${tc.border}" stroke-opacity="0.2" />`;
+        html += `<text x="${xx}" y="${H-pad.b+20}" text-anchor="middle" fill="${tc.muted}" font-size="12" font-family="monospace">k=${d.k}</text>`;
+        const pct = ((d.sat - 1) * 100).toFixed(d.sat < 0.01 ? 4 : 2);
+        const tip = `<strong>k=${d.k} en 9×9</strong><br/>r_k / e^(−C(k,2)) = <span class='font-mono'>${d.sat.toFixed(6)}</span><br/>Desviación: <span class='font-mono'>${d.sat>=1?'+':''}${pct}%</span><br/>log₁₀(razón): <span class='font-mono'>${Math.log10(d.sat).toFixed(4)}</span>`;
+        html += `<circle cx="${xx}" cy="${yy}" r="5.5" fill="${d.sat>=1?'#10b981':'#d946ef'}" stroke="${tc.card}" stroke-width="1.6" class="cursor-pointer" data-tip="${tip.replace(/"/g,'&quot;')}" />`;
+      });
+      html += `<text x="${xS(4)+8}" y="${yS(Math.log10(0.820053))+18}" fill="#d946ef" font-size="11.5" font-weight="700" font-family="monospace">Cruce en k=4 (−18,0%)</text>`;
+    }
+    svg.innerHTML = html;
+    bindTips();
+    return;
+  }
+
+  // TAB 6: PAPER 5 170 ORBITS MONOTONIC STAIRCASE VS A18
+  if (curTab === 'hecke16') {
+    box.innerHTML = `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-3 rounded-full inline-block" style="background:#38bdf8"></span> 23 módulos con m_λ = 1 (autovalor entero en M_⊥^(4))</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-3 rounded-full inline-block" style="background:#f59e0b"></span> 5 bloques no conmutativos M₂(ℂ) (m_λ = 2 · ángulos θ_λ hasta 42,47°)</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-3 rounded-full inline-block" style="background:#10b981"></span> V₂ = S^(14,2) (concentra el 99,927% de los 4-ciclos)</span>
+    `;
+    return;
+  }
+  if (curTab === 'tucker16') {
+    box.innerHTML = tuckerMode === 'eckart' ? `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-1 rounded inline-block" style="background:#f59e0b"></span> Cota inferior Eckart–Young en R₁₆: 0,99983 · √(1 − r/n) (n = 2.627.625)</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-0.5 inline-block border-t-2 border-dashed" style="border-color:#ef4444"></span> Error 10% exige ≥ 99,00% del rango (2.601.340 modos)</span>
+    ` : `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-2.5 rounded-sm inline-block" style="background:#38bdf8"></span> Error relativo vs S(3) exacto al incluir progresivamente las 5 irreps de S₉</span>
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] text-xs"><span class="w-3 h-2.5 rounded-sm inline-block" style="background:#10b981"></span> 0,00000% exacto con las 5 irreps (280/280)</span>
+    `;
+    return;
+  }
+  if (curTab === 'orbits5') {
+    renderLegend([]);
+    const cfg = {
+      e2:   { title:'Ley Monotónica en K₄ (E₂ = pares compatibles en complemento) — 170 Órbitas vs 161 Anti-Grillas A18', sub:'E₂ rompe el 100% de la degeneración espectral (170/170 valores únicos) y crece estrictamente de A18 (5,39M) a comps=4 (6,52M).', key:'mean_e2', min:5000000, max:6700000, fmt:v=>(v/1e6).toFixed(2)+'M' },
+      cn:   { title:'Ley Monotónica en K₃ (cn = grillas disjuntas) — 170 Órbitas Válidas vs 161 Anti-Grillas A18', sub:'Las 170 órbitas válidas colapsan en 127 valores de cn; las A18 ahogan en promedio −158 grillas respecto a un par válido.', key:'mean_cn', min:5900, max:6650, fmt:v=>v.toFixed(0) },
+      dens: { title:'Densidad Interna de Compatibilidad en el Complemento N(M_r) por Componentes Conexas', sub:'Incluso normalizando por el tamaño |N(M_r)|, la densidad interna crece estrictamente de A18 (29,57%) a comps=4 (30,45%).', key:'dens', min:0.292, max:0.307, fmt:v=>(v*100).toFixed(2)+'%' }
+    }[orbitMetric];
+    titleEl.textContent = cfg.title;
+    subEl.textContent = cfg.sub;
+    const yS = v => pad.t + ph - ((v - cfg.min) / (cfg.max - cfg.min)) * ph;
+    for (let i = 0; i <= 5; i++) {
+      const yv = cfg.min + (cfg.max - cfg.min) * (i / 5);
+      const yy = yS(yv);
+      html += `<line x1="${pad.l}" y1="${yy}" x2="${W-pad.r}" y2="${yy}" stroke="${tc.border}" stroke-opacity="0.4" />`;
+      html += `<text x="${pad.l-10}" y="${yy+4}" text-anchor="end" fill="${tc.muted}" font-size="12" font-family="monospace">${cfg.fmt(yv)}</text>`;
+    }
+    const slotW = pw / ORBITS5.length;
+    const barW = Math.min(96, slotW * 0.58);
+    ORBITS5.forEach((o, i) => {
+      const cx = pad.l + slotW * (i + 0.5);
+      const val = o[cfg.key];
+      const yy = yS(val);
+      const bh = (H - pad.b) - yy;
+      const tip = `<strong style="color:${o.color}">${o.label}</strong> (${o.sub}, ${o.share})<br/>mean_cn (K₃): <span class='font-mono'>${o.mean_cn.toFixed(2)}</span><br/>mean_E₂ (K₄): <span class='font-mono'>${Math.round(o.mean_e2).toLocaleString('es-ES')}</span><br/>Densidad N(M_r): <span class='font-mono'>${(o.dens*100).toFixed(4)}%</span>`;
+      html += `<rect x="${(cx-barW/2).toFixed(1)}" y="${yy.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="6" fill="${o.color}" fill-opacity="0.85" class="cursor-pointer" data-tip="${tip.replace(/"/g,'&quot;')}" />`;
+      html += `<text x="${cx}" y="${yy-8}" text-anchor="middle" fill="${tc.fg}" font-size="12" font-weight="700" font-family="monospace">${cfg.fmt(val)}</text>`;
+      html += `<text x="${cx}" y="${H-pad.b+20}" text-anchor="middle" fill="${tc.fg}" font-size="12" font-weight="600" font-family="monospace">${o.label}</text>`;
+      html += `<text x="${cx}" y="${H-pad.b+35}" text-anchor="middle" fill="${tc.muted}" font-size="10.5" font-family="monospace">${o.sub} · ${o.share}</text>`;
+    });
+    svg.innerHTML = html;
+    bindTips();
+    return;
+  }
+
+  // TABS 1..4 (n = 1..nMax)
+  const rows = DATA.filter(d => d.n <= nMax);
+  const xScale = n => {
+    const nMin = (curTab === 'density' || curTab === 'parallel') ? 2 : 1;
+    return pad.l + ((n - nMin) / Math.max(1, nMax - nMin)) * pw;
+  };
+
+  if (curTab === 'density') {
+    titleEl.textContent = 'Convergencia Exacta: D(n)/G(n) → 1/e (36,79%) y cn̄(n)/G(n) → e⁻² (13,53%)';
+    subEl.textContent = 'En cn̄(n)/G(n) se cancela exactamente el término O(1/n²) y el error en 25×25 (n=5) ya es solo −0,24%.';
+    renderLegend([]);
+    const subRows = rows.filter(r => r.n >= 2);
+    const yMin = 0.10, yMax = 0.48;
+    const yScale = v => pad.t + ph - ((v - yMin) / (yMax - yMin)) * ph;
+
+    for (let yv = 0.10; yv <= 0.4801; yv += 0.05) {
+      const yy = yScale(yv);
+      html += `<line x1="${pad.l}" y1="${yy}" x2="${W-pad.r}" y2="${yy}" stroke="${tc.border}" stroke-opacity="0.45" />`;
+      html += `<text x="${pad.l-10}" y="${yy+4}" text-anchor="end" fill="${tc.muted}" font-size="12" font-family="monospace">${(yv*100).toFixed(0)}%</text>`;
+    }
+    subRows.forEach(r => {
+      const xx = xScale(r.n);
+      html += `<line x1="${xx}" y1="${pad.t}" x2="${xx}" y2="${H-pad.b}" stroke="${tc.border}" stroke-opacity="0.25" />`;
+      html += `<text x="${xx}" y="${H-pad.b+20}" text-anchor="middle" fill="${tc.muted}" font-size="12" font-family="monospace">n=${r.n} (${r.base}×${r.base})</text>`;
+    });
+
+    const ye1 = yScale(Math.exp(-1)), ye2 = yScale(Math.exp(-2));
+    html += `<line x1="${pad.l}" y1="${ye1}" x2="${W-pad.r}" y2="${ye1}" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4,4" />`;
+    html += `<text x="${W-pad.r-6}" y="${ye1-6}" text-anchor="end" fill="#ef4444" font-size="11.5" font-weight="700" font-family="monospace">1/e = 36,7879%</text>`;
+    html += `<line x1="${pad.l}" y1="${ye2}" x2="${W-pad.r}" y2="${ye2}" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="4,4" />`;
+    html += `<text x="${W-pad.r-6}" y="${ye2-6}" text-anchor="end" fill="#ef4444" font-size="11.5" font-weight="700" font-family="monospace">e⁻² = 13,5335%</text>`;
+
+    const asymPts = [];
+    for (let t = 2; t <= nMax; t += 0.1) {
+      const v = Math.exp(-1) * (1 + 1 / (2 * t * t));
+      if (v <= yMax) asymPts.push(`${xScale(t).toFixed(1)},${yScale(v).toFixed(1)}`);
+    }
+    html += `<polyline fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6,4" points="${asymPts.join(' ')}" />`;
+
+    const dgPts = subRows.map(r => `${xScale(r.n).toFixed(1)},${yScale(r.DG).toFixed(1)}`).join(' ');
+    html += `<polyline fill="none" stroke="#10b981" stroke-width="2.8" points="${dgPts}" />`;
+
+    const cnRows = subRows.filter(r => r.cnG !== null);
+    if (cnRows.length >= 2) {
+      const cnPts = cnRows.map(r => `${xScale(r.n).toFixed(1)},${yScale(r.cnG).toFixed(1)}`).join(' ');
+      html += `<polyline fill="none" stroke="#d946ef" stroke-width="2.8" points="${cnPts}" />`;
+    }
+
+    subRows.forEach(r => {
+      const xx = xScale(r.n), yd = yScale(r.DG);
+      const asym = Math.exp(-1) * (1 + 1 / (2 * r.n * r.n));
+      const tip = `<strong>Base n=${r.n} (${r.base}×${r.base})</strong><br/>D(n)/G(n): <span class='font-mono'>${(r.DG*100).toFixed(4)}%</span><br/>(1/e)(1+1/2n²): <span class='font-mono'>${(asym*100).toFixed(4)}%</span>` + (r.cnG ? `<br/>cn̄(n)/G(n): <span class='font-mono'>${(r.cnG*100).toFixed(4)}%</span>` : '');
+      html += `<circle cx="${xx}" cy="${yd}" r="5" fill="#10b981" stroke="${tc.card}" stroke-width="1.5" class="cursor-pointer" data-tip="${tip.replace(/"/g,'&quot;')}" />`;
+      if (r.cnG !== null) {
+        html += `<circle cx="${xx}" cy="${yScale(r.cnG)}" r="5" fill="#d946ef" stroke="${tc.card}" stroke-width="1.5" class="cursor-pointer" data-tip="${tip.replace(/"/g,'&quot;')}" />`;
+      }
+    });
+
+    svg.innerHTML = html;
+    bindTips();
+    return;
+  }
+
+  let activeSeries = SERIES;
+  let yTransform = v => v;
+  let yLabelFmt = v => `10^${Math.round(v)}`;
+
+  if (curTab === 'log10') {
+    titleEl.textContent = 'Magnitudes de la Tabla Maestra + K₃(2..5) en Escala Log₁₀ (número de dígitos)';
+    subEl.textContent = 'Eje Y = log₁₀(valor). Usa "Sin 2^(n⁴)" para expandir visualmente G(n), D(n), K₃(2..5) (62 díg.) y S(n).';
+  } else if (curTab === 'loglog') {
+    titleEl.textContent = 'Vista Doble-Logarítmica: log₁₀(1 + log₁₀(valor)) — Separación Limpia de los 4 Regímenes';
+    subEl.textContent = 'Comprime el eje vertical para comparar simultáneamente Base (n²), Grillas, K₃(2..5), S(n) y Casos (2^(n⁴)).';
+    yTransform = v => Math.log10(1 + Math.max(0, v));
+    yLabelFmt = v => `10^${Math.round(Math.pow(10, v) - 1)}`;
+  } else if (curTab === 'parallel') {
+    titleEl.textContent = 'Zoom Paralelo: G(n), D(n), G/n², Geométricas y Transposiciones (n²)!';
+    subEl.textContent = 'G(n) y D(n) son paralelas exactas separadas por −log₁₀(e) = −0,4343; (n²)! cruza a Geom entre n=5 y n=6.';
+    activeSeries = SERIES.filter(s => ['l10_G','l10_D','l10_Gdig','l10_geom','l10_transp'].includes(s.key));
+  }
+
+  renderLegend(activeSeries);
+  const plotRows = (curTab === 'parallel') ? rows.filter(r => r.n >= 2) : rows;
+  const shown = activeSeries.filter(s => s.on);
+
+  let yMaxRaw = 1;
+  shown.forEach(s => plotRows.forEach(r => {
+    const val = r[s.key];
+    if (val !== null && val !== undefined) {
+      const tv = yTransform(val);
+      if (tv > yMaxRaw) yMaxRaw = tv;
+    }
+  }));
+  const yMax = yMaxRaw * 1.08;
+  const yScale = tv => pad.t + ph - (tv / Math.max(1e-6, yMax)) * ph;
+
+  for (let i = 0; i <= 6; i++) {
+    const tv = (yMax * i) / 6, yy = yScale(tv);
+    html += `<line x1="${pad.l}" y1="${yy}" x2="${W-pad.r}" y2="${yy}" stroke="${tc.border}" stroke-opacity="0.4" />`;
+    html += `<text x="${pad.l-10}" y="${yy+4}" text-anchor="end" fill="${tc.muted}" font-size="12" font-family="monospace">${yLabelFmt(tv)}</text>`;
+  }
+  plotRows.forEach(r => {
+    const xx = xScale(r.n);
+    html += `<line x1="${xx}" y1="${pad.t}" x2="${xx}" y2="${H-pad.b}" stroke="${tc.border}" stroke-opacity="0.22" />`;
+    html += `<text x="${xx}" y="${H-pad.b+20}" text-anchor="middle" fill="${tc.muted}" font-size="12" font-family="monospace">n=${r.n}</text>`;
+    html += `<text x="${xx}" y="${H-pad.b+35}" text-anchor="middle" fill="${tc.muted}" font-size="11" opacity="0.75" font-family="monospace">${r.base}×${r.base}</text>`;
+  });
+
+  shown.forEach(s => {
+    const pts = [];
+    plotRows.forEach(r => {
+      const val = r[s.key];
+      if (val !== null && val !== undefined) pts.push({ n:r.n, base:r.base, raw:val, x:xScale(r.n), y:yScale(yTransform(val)) });
+    });
+    if (pts.length >= 2) {
+      html += `<polyline fill="none" stroke="${s.color}" stroke-width="${(s.key==='l10_G'||s.key==='l10_D'||s.key==='l10_K3')?3:2.2}" ${s.dash?`stroke-dasharray="${s.dash}"`:''} points="${pts.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" />`;
+    }
+    pts.forEach(p => {
+      const tip = `<strong style="color:${s.color}">${s.label}</strong><br/>Fórmula: <span class='font-mono'>${s.formula}</span><br/>Base: <span class='font-mono'>n=${p.n} (${p.base}×${p.base})</span><br/>Valor: <span class='font-mono'>${fmtSciFromL10(p.raw)}</span><br/>log₁₀: <span class='font-mono'>${p.raw.toFixed(4)}</span>`;
+      html += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.3" fill="${s.color}" stroke="${tc.card}" stroke-width="1.3" class="cursor-pointer" data-tip="${tip.replace(/"/g,'&quot;')}" />`;
+    });
+    if (pts.length > 0 && curTab === 'parallel') {
+      const last = pts[pts.length - 1];
+      html += `<text x="${last.x - 6}" y="${last.y - 8}" text-anchor="end" fill="${s.color}" font-size="12" font-weight="700">${s.label}</text>`;
+    }
+  });
+
+  svg.innerHTML = html;
+  bindTips();
+}
+
+function bindTips() {
+  document.querySelectorAll('#mainSvg [data-tip]').forEach(el => {
+    el.addEventListener('mouseenter', e => showTip(e, el.getAttribute('data-tip')));
+    el.addEventListener('mousemove', e => showTip(e, el.getAttribute('data-tip')));
+    el.addEventListener('mouseleave', hideTip);
+  });
+}
+
+function renderLadderTable() {
+  let h = '<thead><tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">' +
+    '<th class="py-1.5 px-2 text-right">k</th><th class="py-1.5 px-2 text-right">K_k_ord(3) exacto</th>' +
+    '<th class="py-1.5 px-2 text-right">K_k_no_ord(3) exacto</th><th class="py-1.5 px-2 text-right">d̄_(k−1→k)</th>' +
+    '<th class="py-1.5 px-2 text-right">r_k / e^(−C(k,2))</th><th class="py-1.5 px-2 text-left">Hito estructural</th></tr></thead><tbody>';
+  LADDER9.forEach(d => {
+    const hi = (d.k === 7 || d.k === 8 || d.k === 9) ? 'font-semibold' : '';
+    h += `<tr class="border-b border-[var(--border)] border-opacity-40 hover:bg-[var(--secondary)] hover:bg-opacity-30 ${hi}">` +
+      `<td class="py-1.5 px-2 text-right">${d.k}</td>` +
+      `<td class="py-1.5 px-2 text-right">${d.ord}</td>` +
+      `<td class="py-1.5 px-2 text-right">${d.noord}</td>` +
+      `<td class="py-1.5 px-2 text-right">${d.dbar.toLocaleString('es-ES', {minimumFractionDigits:2, maximumFractionDigits:4})}</td>` +
+      `<td class="py-1.5 px-2 text-right" style="color:${d.sat>=1?'#10b981':'#d946ef'}">${d.sat.toFixed(6)}</td>` +
+      `<td class="py-1.5 px-2 text-left text-[var(--muted-foreground)] font-sans">${d.note}</td></tr>`;
+  });
+  h += '</tbody>';
+  document.getElementById('ladderTable').innerHTML = h;
+}
+
+function renderTable() {
+  const cols = [
+    ['n', 'n'], ['base', 'n²'], ['l10_casillas', 'n⁴'], ['l10_R', 'R(n)'],
+    ['l10_D', 'D(n)'], ['l10_G', 'G(n)'], ['l10_geom', 'Geom'], ['l10_transp', '(n²)!'],
+    ['l10_E', 'E(n)'], ['l10_K3', 'K₃_ord'], ['l10_alcance', 'Alcance'], ['l10_S', 'S(n)'], ['l10_casos', '2^(n⁴)'], ['P', 'P(n)']
+  ];
+  let h = '<thead><tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">';
+  cols.forEach(([, lb]) => { h += `<th class="py-1.5 px-2 text-right font-semibold">${lb}</th>`; });
+  h += '</tr></thead><tbody>';
+  DATA.forEach(r => {
+    h += '<tr class="border-b border-[var(--border)] border-opacity-40 hover:bg-[var(--secondary)] hover:bg-opacity-30">';
+    cols.forEach(([k]) => {
+      let v = r[k], txt = '—';
+      if (k === 'n' || k === 'base') txt = String(v);
+      else if (k === 'P') txt = (r.n === 1) ? '—' : (v * 100).toFixed(2) + '%';
+      else if (v !== null && v !== undefined) txt = v.toFixed(2) + (k === 'l10_S' && r.n === 4 ? '*' : '');
+      h += `<td class="py-1.5 px-2 text-right">${txt}</td>`;
+    });
+    h += '</tr>';
+  });
+  h += '</tbody>';
+  document.getElementById('dataTable').innerHTML = h;
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => { curTab = btn.dataset.tab; draw(); });
+});
+document.getElementById('nMaxSlider').addEventListener('input', e => {
+  nMax = parseInt(e.target.value, 10);
+  const b = nMax * nMax;
+  document.getElementById('nMaxLabel').textContent = `n = ${nMax} (${b}×${b})`;
+  draw();
+});
+window.addEventListener('themechange', draw);
+renderLadderTable();
+renderTable();
+draw();
+</script>
+</body>
+</html>

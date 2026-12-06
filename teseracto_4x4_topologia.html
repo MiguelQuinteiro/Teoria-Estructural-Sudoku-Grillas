@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teseracto Oficial 4×4 (Agotando el Sudoku 4×4) — Colores, Foliaciones y Topología de Euler</title>
+<style>
+  :root {
+    --bg: #080d18;
+    --panel: #10192b;
+    --border: #1e2d4a;
+    --text: #e6eefb;
+    --muted: #8ea3c7;
+    /* Colores oficiales de Miguel (Agotando el Sudoku 4x4 + app Teseracto) */
+    --c-red: #ef4444;
+    --c-yel: #eab308;
+    --c-blu: #3b82f6;
+    --c-grn: #22c55e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(90deg, #0c1424, #121f38);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  header h1 { font-size: 1.08rem; font-weight: 700; }
+  header h1 span { color: var(--c-yel); }
+  header .sub { font-size: 0.78rem; color: var(--muted); }
+  .layout {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 14px;
+    padding: 14px 18px;
+    flex: 1;
+  }
+  @media (max-width: 1040px) { .layout { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .card h2 {
+    font-size: 0.9rem;
+    color: #93c5fd;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #canvasWrap {
+    position: relative;
+    width: 100%;
+    height: 525px;
+    background: radial-gradient(circle at 50% 45%, #16233c 0%, #070c16 80%);
+    border-radius: 10px;
+    border: 1px solid #1b2a47;
+    overflow: hidden;
+    cursor: grab;
+  }
+  #canvasWrap:active { cursor: grabbing; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .overlay-badge {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    background: rgba(8, 13, 24, 0.86);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.74rem;
+    color: var(--muted);
+    pointer-events: none;
+    line-height: 1.45;
+    max-width: 390px;
+  }
+  .overlay-badge strong { color: var(--text); }
+  .legend-bar {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    background: rgba(8, 13, 24, 0.86);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 0.72rem;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .btn {
+    background: #16233d;
+    color: var(--text);
+    border: 1px solid #29406b;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .btn:hover { background: #1e3156; border-color: #93c5fd; }
+  .btn.active { background: #1c3a5e; border-color: #60a5fa; color: #fff; font-weight: 600; }
+  .btn.red.active { background: #5a1818; border-color: var(--c-red); color: #fecaca; }
+  .btn.yel.active { background: #4d3b0b; border-color: var(--c-yel); color: #fef08a; }
+  .btn.blu.active { background: #173061; border-color: var(--c-blu); color: #bfdbfe; }
+  .btn.grn.active { background: #124027; border-color: var(--c-grn); color: #bbf7d0; }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  .slider-row input { accent-color: var(--c-yel); width: 84px; }
+  .fam-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: #0b1222;
+    border: 1px solid #1d2c48;
+    border-radius: 8px;
+    padding: 7px 9px;
+  }
+  .fam-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .models-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .m-btn {
+    background: #121d33;
+    border: 1px solid #24365a;
+    border-radius: 7px;
+    padding: 5px 4px;
+    color: var(--text);
+    font-size: 0.73rem;
+    cursor: pointer;
+    text-align: center;
+    transition: 0.13s;
+  }
+  .m-btn:hover { border-color: #fff; transform: translateY(-1px); }
+  .m-btn.f1  { border-left: 3px solid var(--c-red); }
+  .m-btn.f2a { border-left: 3px solid var(--c-yel); }
+  .m-btn.f2b { border-left: 3px solid var(--c-blu); }
+  .m-btn.selected.f1  { background: #5a1818; border-color: var(--c-red); color: #fecaca; font-weight: 700; }
+  .m-btn.selected.f2a { background: #4d3b0b; border-color: var(--c-yel); color: #fef08a; font-weight: 700; }
+  .m-btn.selected.f2b { background: #173061; border-color: var(--c-blu); color: #bfdbfe; font-weight: 700; }
+  .board-area {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    background: #0b1222;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .sgrid {
+    display: grid;
+    grid-template-columns: repeat(4, 30px);
+    grid-template-rows: repeat(4, 30px);
+    border: 2px solid #93c5fd;
+    background: #0e1729;
+  }
+  .scell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.84rem;
+    border: 1px solid #233352;
+  }
+  .scell.br { border-right: 2px solid #93c5fd; }
+  .scell.bb { border-bottom: 2px solid #93c5fd; }
+  /* Codigo de colores oficial de Agotando el Sudoku 4x4: 1=Azul, 2=Amarillo, 3=Rojo, 4=Verde */
+  .d1 { background: rgba(59, 130, 246, 0.30); color: #93c5fd; }
+  .d2 { background: rgba(234, 179, 8, 0.30);  color: #fef08a; }
+  .d3 { background: rgba(239, 68, 68, 0.30);  color: #fca5a5; }
+  .d4 { background: rgba(34, 197, 94, 0.30);  color: #86efac; }
+  .minfo { font-size: 0.74rem; line-height: 1.48; color: var(--muted); flex: 1; min-width: 185px; }
+  .minfo strong { color: var(--text); }
+  .minfo code, .formula-box code {
+    color: #93c5fd;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 0.72rem;
+  }
+  .formula-box {
+    background: #0a1120;
+    border: 1px solid #23365a;
+    border-left: 3px solid var(--c-grn);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 0.74rem;
+    line-height: 1.5;
+  }
+  .pill {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 99px;
+    font-size: 0.68rem;
+    font-weight: 600;
+  }
+  .pill.red { background: rgba(239,68,68,0.20); color: #fca5a5; }
+  .pill.yel { background: rgba(234,179,8,0.20); color: #fef08a; }
+  .pill.blu { background: rgba(59,130,246,0.22); color: #bfdbfe; }
+  .pill.grn { background: rgba(34,197,94,0.20); color: #86efac; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Teseracto Oficial 4&times;4 &middot; <span>Agotando el Sudoku 4&times;4</span> (24 Caras = 12 Modelos + 12 Agujeros)</h1>
+    <div class="sub">Orientaci&oacute;n, numeraci&oacute;n (1&ndash;16 / M01&ndash;M12) y c&oacute;digo de colores exactos de Miguel: Grillas Azul/Amarillo/Rojo/Verde &bull; Familias Rojo (1) / Amarillo (2A) / Azul (2B)</div>
+  </div>
+  <div class="sub">Arrastra: rotar 3D &bull; Rueda: zoom &bull; Bot&oacute;n &ldquo;Vista Teseracto Cl&aacute;sica&rdquo; alinea tu captura exacta</div>
+</header>
+
+<div class="layout">
+  <!-- LEFT: 4D Interactive Tesseract -->
+  <div class="card">
+    <h2>
+      <span>Teseracto 4D &rarr; 3D (Coordenadas Oficiales X, Y, Z, W)</span>
+      <span id="activeSummary" class="pill red">Familia 1 (ROJO): M01, M05, M08, M12</span>
+    </h2>
+    <div id="canvasWrap">
+      <canvas id="cv"></canvas>
+      <div class="overlay-badge" id="hud"></div>
+      <div class="legend-bar">
+        <span><i class="dot" style="background:#2563eb"></i>Azul: 1&ndash;4</span>
+        <span><i class="dot" style="background:#eab308"></i>Amarillo: 5&ndash;8</span>
+        <span><i class="dot" style="background:#dc2626"></i>Rojo: 9&ndash;12</span>
+        <span><i class="dot" style="background:#16a34a"></i>Verde: 13&ndash;16</span>
+        <span>| Caras: <strong style="color:#fca5a5">Fam 1</strong> &middot; <strong style="color:#fef08a">Fam 2A</strong> &middot; <strong style="color:#93c5fd">Fam 2B</strong></span>
+      </div>
+    </div>
+
+    <!-- Quick foliation presets matching Miguel's 3 screenshots -->
+    <div class="controls">
+      <button class="btn red active" id="preF1">Familia 1 ROJO (M01,M05,M08,M12)</button>
+      <button class="btn yel" id="preF2A">Familia 2A AMARILLO (M02,M06,M07,M11)</button>
+      <button class="btn blu" id="preF2B">Familia 2B AZUL (M03,M04,M09,M10)</button>
+      <button class="btn grn" id="preF2AB">2A + 2B (16 Bisagras)</button>
+      <button class="btn" id="preF1_2A">Fam 1 + 2A</button>
+      <button class="btn" id="preF1_2B">Fam 1 + 2B</button>
+      <button class="btn" id="preAll12">12 Modelos</button>
+      <button class="btn" id="preClear">Limpiar</button>
+    </div>
+
+    <!-- Visual toggles -->
+    <div class="controls">
+      <button class="btn active" id="btnResetClassic">Vista Teseracto Cl&aacute;sica (tu captura)</button>
+      <button class="btn" id="btnOrtho">Proyecci&oacute;n: Perspectiva 4D</button>
+      <button class="btn" id="btnAuto">Rotaci&oacute;n 4D: OFF</button>
+      <button class="btn grn" id="btnGephi">Nodos Modelo (Gephi)</button>
+      <button class="btn grn active" id="btnHinges">Bisagras</button>
+      <button class="btn active" id="btnLabels">N&uacute;meros 1&ndash;16</button>
+      <button class="btn red" id="btnHoles">12 Caras Agujero (24 total)</button>
+    </div>
+    <div class="controls">
+      <div class="slider-row"><span>4D (XW):</span><input type="range" id="slXW" min="0" max="628" value="0"></div>
+      <div class="slider-row"><span>4D (YW):</span><input type="range" id="slYW" min="0" max="628" value="0"></div>
+      <div class="slider-row"><span>4D (ZW):</span><input type="range" id="slZW" min="0" max="628" value="0"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: 3 Parallel Families + Board + Topology -->
+  <div style="display:flex; flex-direction:column; gap:11px;">
+    <div class="card">
+      <h2>
+        <span>Los 12 Modelos Oficiales (3 Foliaciones &times; 4 Caras Paralelas)</span>
+        <span class="pill grn">Multi-selecci&oacute;n libre</span>
+      </h2>
+
+      <div class="fam-group">
+        <div class="fam-head">
+          <span style="color:#fca5a5">Familia 1 (ROJO &middot; caras Y,Z) &mdash; 4 paralelas disjuntas</span>
+          <span class="pill red">|Stab| = 32</span>
+        </div>
+        <div class="models-row" id="rowF1"></div>
+      </div>
+
+      <div class="fam-group">
+        <div class="fam-head">
+          <span style="color:#fef08a">Familia 2A (AMARILLO &middot; caras X,Z) &mdash; 4 paralelas disjuntas</span>
+          <span class="pill yel">|Stab| = 16</span>
+        </div>
+        <div class="models-row" id="rowF2A"></div>
+      </div>
+
+      <div class="fam-group">
+        <div class="fam-head">
+          <span style="color:#93c5fd">Familia 2B (AZUL &middot; caras Y,W) &mdash; 4 paralelas disjuntas</span>
+          <span class="pill blu">|Stab| = 16</span>
+        </div>
+        <div class="models-row" id="rowF2B"></div>
+      </div>
+
+      <div class="board-area">
+        <div class="sgrid" id="board4"></div>
+        <div class="minfo" id="modelInfo"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Paralelismo, Bisagras y Topolog&iacute;a de Euler</span>
+        <span id="hingeCountPill" class="pill grn">0 bisagras (4 caras paralelas)</span>
+      </h2>
+      <div class="formula-box" id="hingeReport"></div>
+      <div class="formula-box" style="border-left-color:var(--c-yel);">
+        <div><strong>Base exacta de tu app <code>Teseracto</code> sobre &#x1D53D;<sub>2</sub><sup>4</sup>:</strong></div>
+        <div>&bull; Ejes: <code>eX=1110</code> (amarillo), <code>eY=1100</code> (rojo vert.), <code>eZ=0011</code> (rojo prof.), <code>eW=0111</code> (azul radial).</div>
+        <div>&bull; <strong>12 Caras Modelo:</strong> <code>(Y,Z)</code>=Fam 1 (rojo), <code>(X,Z)</code>=Fam 2A (amarillo), <code>(Y,W)</code>=Fam 2B (azul).</div>
+        <div>&bull; <strong>12 Caras Agujero:</strong> <code>(X,Y)</code>, <code>(X,W)</code> y <code>(Z,W)</code> &rArr; <strong>24 caras &minus; 12 agujeros = 12 Modelos</strong>.</div>
+        <div>&bull; <strong>Euler &chi;(&Delta;(G<sub>b</sub>)):</strong> 4&times;4: <code>&chi; = &minus;4</code>, Betti <code>(1,5,0,0)</code> &middot; 9&times;9: <code>&chi; = +329.238.041.725.126.080 = 5.184&times;63.510.424.715.495</code>.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// === EXACT COORDINATES MATCHING MIGUEL'S "Teseracto" APP (Image 4) AND "Agotando el Sudoku 4x4" ===
+// Basis in F_2^4: eX = 1110 (yellow horiz), eY = 1100 (red vert), eZ = 0011 (red depth), eW = 0111 (blue radial)
+// Coordinate signs in R^4: X in {-1 (left), +1 (right)}, Y in {-1 (top), +1 (bottom)},
+//                          Z in {-1 (front), +1 (back)}, W in {-1 (outer cube), +1 (inner cube)}
+const GID_DATA = {
+   1: { std:[0,0,0,0], xyzw:[0,0,0,0], tree:'Azul',     hex:'#2563eb' },
+   2: { std:[0,1,0,0], xyzw:[0,0,1,1], tree:'Azul',     hex:'#2563eb' },
+   3: { std:[0,0,0,1], xyzw:[1,1,1,0], tree:'Azul',     hex:'#2563eb' },
+   4: { std:[0,1,0,1], xyzw:[1,1,0,1], tree:'Azul',     hex:'#2563eb' },
+
+   5: { std:[0,0,1,0], xyzw:[1,1,0,0], tree:'Amarillo', hex:'#eab308' },
+   6: { std:[0,1,1,0], xyzw:[1,1,1,1], tree:'Amarillo', hex:'#eab308' },
+   7: { std:[0,0,1,1], xyzw:[0,0,1,0], tree:'Amarillo', hex:'#eab308' },
+   8: { std:[0,1,1,1], xyzw:[0,0,0,1], tree:'Amarillo', hex:'#eab308' },
+
+   9: { std:[1,0,0,0], xyzw:[0,1,1,1], tree:'Rojo',     hex:'#dc2626' },
+  10: { std:[1,1,0,0], xyzw:[0,1,0,0], tree:'Rojo',     hex:'#dc2626' },
+  11: { std:[1,0,1,0], xyzw:[1,0,1,1], tree:'Rojo',     hex:'#dc2626' },
+  12: { std:[1,1,1,0], xyzw:[1,0,0,0], tree:'Rojo',     hex:'#dc2626' },
+
+  13: { std:[1,0,0,1], xyzw:[1,0,0,1], tree:'Verde',    hex:'#16a34a' },
+  14: { std:[1,1,0,1], xyzw:[1,0,1,0], tree:'Verde',    hex:'#16a34a' },
+  15: { std:[1,0,1,1], xyzw:[0,1,0,1], tree:'Verde',    hex:'#16a34a' },
+  16: { std:[1,1,1,1], xyzw:[0,1,1,0], tree:'Verde',    hex:'#16a34a' }
+};
+
+// Official M01..M12 ordered around each exact square perimeter (v0->v1->v2->v3->v0) in (X,Y,Z,W)
+const OFFICIAL_MODELS = [
+  // Familia 1 (ROJO): caras (Y,Z) — X y W fijos (izquierda/derecha del cubo exterior e interior)
+  { id:'M01', fam:'1',  axes:'(Y,Z)', fixed:'X=Izq, W=Ext', quad:[1,7,16,10],  gids:[1,7,10,16],  grid:'1234341221434321', col:'220,38,38',  note:'2 l\u00e1grimas + 2 esv\u00e1sticas' },
+  { id:'M05', fam:'1',  axes:'(Y,Z)', fixed:'X=Izq, W=Int', quad:[8,2,9,15],   gids:[2,8,9,15],   grid:'1234341243212143', col:'239,68,68',  note:'Familia 1 (cubo interior izq.)' },
+  { id:'M08', fam:'1',  axes:'(Y,Z)', fixed:'X=Der, W=Ext', quad:[12,14,3,5],  gids:[3,5,12,14],  grid:'1234432121433412', col:'220,38,38',  note:'Familia 1 (cubo exterior der.)' },
+  { id:'M12', fam:'1',  axes:'(Y,Z)', fixed:'X=Der, W=Int', quad:[13,11,6,4],  gids:[4,6,11,13],  grid:'1234432134122143', col:'239,68,68',  note:'4 rectil\u00edneas (interior der.)' },
+
+  // Familia 2A (AMARILLO): caras (X,Z) — Y y W fijos (arriba/abajo del cubo exterior e interior)
+  { id:'M02', fam:'2A', axes:'(X,Z)', fixed:'Y=Arr, W=Ext', quad:[1,7,14,12],  gids:[1,7,12,14],  grid:'1234431221433421', col:'234,179,8',  note:'Familia 2A (tapa superior ext.)' },
+  { id:'M06', fam:'2A', axes:'(X,Z)', fixed:'Y=Arr, W=Int', quad:[8,2,11,13],  gids:[2,8,11,13],  grid:'1234431234212143', col:'250,204,21', note:'Familia 2A (tapa superior int.)' },
+  { id:'M07', fam:'2A', axes:'(X,Z)', fixed:'Y=Abj, W=Ext', quad:[10,16,3,5],  gids:[3,5,10,16],  grid:'1234342121434312', col:'234,179,8',  note:'Familia 2A (base inferior ext.)' },
+  { id:'M11', fam:'2A', axes:'(X,Z)', fixed:'Y=Abj, W=Int', quad:[15,9,6,4],   gids:[4,6,9,15],   grid:'1234342143122143', col:'250,204,21', note:'Familia 2A (base inferior int.)' },
+
+  // Familia 2B (AZUL): caras (Y,W) — X y Z fijos (4 caras radiales conectando exterior e interior)
+  { id:'M03', fam:'2B', axes:'(Y,W)', fixed:'X=Izq, Z=Frt', quad:[1,8,15,10],  gids:[1,8,10,15],  grid:'1234341241232341', col:'59,130,246', note:'Familia 2B (radial frente-izq.)' },
+  { id:'M04', fam:'2B', axes:'(Y,W)', fixed:'X=Izq, Z=Fnd', quad:[7,2,9,16],   gids:[2,7,9,16],   grid:'1234341223414123', col:'96,165,250', note:'Familia 2B (radial fondo-izq.)' },
+  { id:'M09', fam:'2B', axes:'(Y,W)', fixed:'X=Der, Z=Fnd', quad:[14,11,6,3],  gids:[3,6,11,14],  grid:'1234432131422413', col:'59,130,246', note:'Familia 2B (radial fondo-der.)' },
+  { id:'M10', fam:'2B', axes:'(Y,W)', fixed:'X=Der, Z=Frt', quad:[12,13,4,5],  gids:[4,5,12,13],  grid:'1234432124133142', col:'96,165,250', note:'Familia 2B (radial frente-der.)' }
+];
+
+const VERTS = [];
+const xyzwToIdx = {};
+for (let g = 1; g <= 16; g++) {
+  const { std, xyzw, tree, hex } = GID_DATA[g];
+  xyzwToIdx[xyzw.join('')] = g - 1;
+  VERTS.push({
+    gid: g,
+    name: String(g),
+    gname: 'G' + String(g).padStart(2, '0'),
+    std, xyzw, tree, hex,
+    coords: xyzw.map(v => v ? 1 : -1)
+  });
+}
+
+// 32 Edges colored EXACTLY like Miguel's Teseracto app:
+//   axis 0 (X) = Amarillo (#eab308)
+//   axis 1 (Y) & axis 2 (Z) = Rojo (#ef4444)
+//   axis 3 (W) = Azul (#3b82f6)
+const TESS_EDGES = [];
+for (let i = 0; i < 16; i++) {
+  for (let j = i + 1; j < 16; j++) {
+    let diffAxis = -1, cnt = 0;
+    for (let k = 0; k < 4; k++) {
+      if (VERTS[i].xyzw[k] !== VERTS[j].xyzw[k]) { diffAxis = k; cnt++; }
+    }
+    if (cnt === 1) {
+      const col = diffAxis === 0 ? '234,179,8' : (diffAxis === 3 ? '59,130,246' : '239,68,68');
+      TESS_EDGES.push([i, j, diffAxis, col]);
+    }
+  }
+}
+
+// 12 complementary Hole square faces: axes (X,Y)=(0,1), (X,W)=(0,3), (Z,W)=(2,3)
+const HOLE_FACES_12 = [];
+for (const [ax1, ax2] of [[0,1], [0,3], [2,3]]) {
+  const other = [0,1,2,3].filter(k => k !== ax1 && k !== ax2);
+  for (let f1 = 0; f1 < 2; f1++) {
+    for (let f2 = 0; f2 < 2; f2++) {
+      const cycle = [[0,0],[1,0],[1,1],[0,1]].map(([u, v]) => {
+        const b = [0,0,0,0];
+        b[other[0]] = f1; b[other[1]] = f2;
+        b[ax1] = u; b[ax2] = v;
+        return xyzwToIdx[b.join('')];
+      });
+      HOLE_FACES_12.push(cycle);
+    }
+  }
+}
+
+// State: start in Miguel's exact classic Tesseract view with Familia 1 (RED) active!
+const activeModels = new Set(['M01', 'M05', 'M08', 'M12']);
+let focusedModelId = 'M01';
+let orthoMode = false; // False = Miguel's exact outer+inner cube perspective!
+let autoRot = false;
+let showGephi = false;
+let showHinges = true;
+let showLabels = true;
+let showHoles = false;
+
+let rot3X = -0.22, rot3Y = -0.28;
+let rotXW = 0.0, rotYW = 0.0, rotZW = 0.0;
+let zoom = 1.05;
+
+function resetClassicView() {
+  orthoMode = false;
+  autoRot = false;
+  rot3X = -0.22; rot3Y = -0.28;
+  rotXW = 0; rotYW = 0; rotZW = 0;
+  zoom = 1.05;
+  document.getElementById('slXW').value = 0;
+  document.getElementById('slYW').value = 0;
+  document.getElementById('slZW').value = 0;
+  const bo = document.getElementById('btnOrtho');
+  bo.textContent = 'Proyección: Perspectiva 4D'; bo.classList.remove('active');
+  const ba = document.getElementById('btnAuto');
+  ba.textContent = 'Rotación 4D: OFF'; ba.classList.remove('active');
+  syncUI();
+}
+document.getElementById('btnResetClassic').onclick = resetClassicView;
+
+// Build Model buttons
+const rowMap = { '1': document.getElementById('rowF1'), '2A': document.getElementById('rowF2A'), '2B': document.getElementById('rowF2B') };
+const btnById = {};
+OFFICIAL_MODELS.forEach(m => {
+  const b = document.createElement('button');
+  const fcls = m.fam === '1' ? 'f1' : (m.fam === '2A' ? 'f2a' : 'f2b');
+  b.className = `m-btn ${fcls}`;
+  b.innerHTML = `${m.id}<br><span style="font-size:0.62rem;color:#94a3b8">${m.gids.join('·')}</span>`;
+  b.onclick = () => {
+    if (activeModels.has(m.id)) activeModels.delete(m.id);
+    else { activeModels.add(m.id); focusedModelId = m.id; }
+    if (activeModels.size > 0 && !activeModels.has(focusedModelId)) focusedModelId = [...activeModels][0];
+    clearPresetHighlights();
+    syncUI();
+  };
+  btnById[m.id] = b;
+  rowMap[m.fam].appendChild(b);
+});
+
+const PRESET_BTNS = ['preF1','preF2A','preF2B','preF2AB','preF1_2A','preF1_2B','preAll12'];
+function clearPresetHighlights() { PRESET_BTNS.forEach(id => document.getElementById(id).classList.remove('active')); }
+function setPreset(ids, btnId) {
+  activeModels.clear();
+  ids.forEach(id => activeModels.add(id));
+  if (ids.length > 0) focusedModelId = ids[0];
+  PRESET_BTNS.forEach(id => document.getElementById(id).classList.toggle('active', id === btnId));
+  syncUI();
+}
+document.getElementById('preF1').onclick    = () => setPreset(['M01','M05','M08','M12'], 'preF1');
+document.getElementById('preF2A').onclick   = () => setPreset(['M02','M06','M07','M11'], 'preF2A');
+document.getElementById('preF2B').onclick   = () => setPreset(['M03','M04','M09','M10'], 'preF2B');
+document.getElementById('preF2AB').onclick  = () => setPreset(['M02','M06','M07','M11','M03','M04','M09','M10'], 'preF2AB');
+document.getElementById('preF1_2A').onclick = () => setPreset(['M01','M05','M08','M12','M02','M06','M07','M11'], 'preF1_2A');
+document.getElementById('preF1_2B').onclick = () => setPreset(['M01','M05','M08','M12','M03','M04','M09','M10'], 'preF1_2B');
+document.getElementById('preAll12').onclick = () => setPreset(OFFICIAL_MODELS.map(m=>m.id), 'preAll12');
+document.getElementById('preClear').onclick = () => setPreset([], '');
+
+function bindToggle(id, getter, setter, onLabel, offLabel) {
+  const el = document.getElementById(id);
+  el.onclick = () => {
+    setter(!getter());
+    el.classList.toggle('active', getter());
+    if (onLabel) el.textContent = getter() ? onLabel : offLabel;
+    syncUI();
+  };
+}
+bindToggle('btnOrtho',  () => orthoMode,  v => orthoMode = v,  'Proyección: Ortogonal (paralelismo puro)', 'Proyección: Perspectiva 4D');
+bindToggle('btnAuto',   () => autoRot,    v => autoRot = v,    'Rotación 4D: ON', 'Rotación 4D: OFF');
+bindToggle('btnGephi',  () => showGephi,  v => showGephi = v);
+bindToggle('btnHinges', () => showHinges, v => showHinges = v);
+bindToggle('btnLabels', () => showLabels, v => showLabels = v);
+bindToggle('btnHoles',  () => showHoles,  v => showHoles = v);
+
+document.getElementById('slXW').oninput = e => { rotXW = e.target.value / 100; autoRot = false; const b = document.getElementById('btnAuto'); b.textContent = 'Rotación 4D: OFF'; b.classList.remove('active'); };
+document.getElementById('slYW').oninput = e => { rotYW = e.target.value / 100; };
+document.getElementById('slZW').oninput = e => { rotZW = e.target.value / 100; };
+
+function getActiveList() { return OFFICIAL_MODELS.filter(m => activeModels.has(m.id)); }
+
+function computeHinges(list) {
+  const owners = Array.from({ length: 16 }, () => []);
+  list.forEach(m => m.gids.forEach(g => owners[g - 1].push(m.id)));
+  const hinges = [];
+  owners.forEach((arr, vIdx) => { if (arr.length >= 2) hinges.push({ vIdx, name: VERTS[vIdx].gname, models: arr }); });
+  const hingeEdges = [];
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const common = list[i].gids.filter(g => list[j].gids.includes(g));
+      if (common.length === 2) hingeEdges.push([common[0]-1, common[1]-1]);
+    }
+  }
+  return { owners, hinges, hingeEdges };
+}
+
+function syncUI() {
+  OFFICIAL_MODELS.forEach(m => btnById[m.id].classList.toggle('selected', activeModels.has(m.id)));
+
+  const fm = OFFICIAL_MODELS.find(m => m.id === focusedModelId) || OFFICIAL_MODELS[0];
+  const el = document.getElementById('board4');
+  el.innerHTML = '';
+  for (let i = 0; i < 16; i++) {
+    const r = Math.floor(i / 4), c = i % 4, val = Number(fm.grid[i]);
+    const div = document.createElement('div');
+    div.className = `scell d${val}` + (c === 1 ? ' br' : '') + (r === 1 ? ' bb' : '');
+    div.textContent = val;
+    el.appendChild(div);
+  }
+  document.getElementById('modelInfo').innerHTML =
+    `<strong>Foco: ${fm.id}</strong> &mdash; ${fm.note}<br>` +
+    `Cara cuadrada: ejes <code>${fm.axes}</code> (${fm.fixed})<br>` +
+    `Grillas (Az&middot;Am&middot;Ro&middot;Ve): <code>${fm.gids.join(', ')}</code>`;
+
+  const list = getActiveList();
+  const fams = new Set(list.map(m => m.fam));
+  const { hinges, hingeEdges } = computeHinges(list);
+  const covered = new Set();
+  list.forEach(m => m.gids.forEach(g => covered.add(g)));
+
+  const pill = document.getElementById('activeSummary');
+  const hPill = document.getElementById('hingeCountPill');
+  if (list.length === 0) {
+    pill.className = 'pill blu'; pill.textContent = 'Ningún modelo activo';
+  } else if (fams.size === 1) {
+    const f = [...fams][0];
+    pill.className = 'pill ' + (f === '1' ? 'red' : (f === '2A' ? 'yel' : 'blu'));
+    const cname = f === '1' ? 'ROJO' : (f === '2A' ? 'AMARILLO' : 'AZUL');
+    pill.textContent = `Familia ${f} (${cname}): ${list.length} caras paralelas (${covered.size}/16 Grillas)`;
+  } else {
+    pill.className = 'pill grn';
+    pill.textContent = `${list.length} caras (${[...fams].join(' + ')}) · ${hinges.length} bisagras` + (hingeEdges.length ? ` · ${hingeEdges.length} aristas` : '');
+  }
+
+  hPill.textContent = hinges.length === 0
+    ? `0 bisagras (${list.length} caras paralelas disjuntas)`
+    : `${hinges.length} Grillas bisagra` + (hingeEdges.length ? ` (${hingeEdges.length} aristas bisagra)` : ' (cruces 1-a-1)');
+
+  let rep = '';
+  if (list.length === 0) {
+    rep = 'Pulsa <strong>Familia 1 ROJO</strong>, <strong>Familia 2A AMARILLO</strong> o <strong>Familia 2B AZUL</strong> para ver tus 3 capturas originales en 4D rotatorio, o activa <strong>Nodos Modelo (Gephi)</strong>.';
+  } else if (fams.size === 1) {
+    const f = [...fams][0];
+    const desc = f === '1' ? 'caras verticales izq./der. (ejes Y,Z)' : (f === '2A' ? 'tapas horizontales sup./inf. (ejes X,Z)' : 'caras radiales ext.&harr;int. (ejes Y,W)');
+    rep = `<strong>Paralelismo exacto (Familia ${f}):</strong> ${desc}. Las 4 caras son estrictamente paralelas y disjuntas (0 Grillas en com&uacute;n) y cubren los <strong>${covered.size}/16</strong> v&eacute;rtices. <em>(Alterna &ldquo;Proyecci&oacute;n Ortogonal&rdquo; para verlas paralelas sin convergencia perspectiva.)</em>`;
+  } else {
+    let law = '';
+    if (fams.has('2A') && fams.has('2B') && !fams.has('1')) {
+      law = '<strong>Cruce 2A (Amarillo) &cap; 2B (Azul):</strong> cada cara de 2A corta a cada cara de 2B en <strong>exactamente 1 Grilla bisagra &uacute;nica</strong> (4&times;4 = 16 bisagras = Grillas 1&ndash;16).<br>';
+    } else if (fams.has('1') && fams.has('2A') && !fams.has('2B')) {
+      law = '<strong>Cruce Fam. 1 (Rojo) &cap; 2A (Amarillo):</strong> articuladas por <strong>8 aristas bisagra de profundidad Z</strong> (ej. 1&ndash;7 une M01 con M02).<br>';
+    } else if (fams.has('1') && fams.has('2B') && !fams.has('2A')) {
+      law = '<strong>Cruce Fam. 1 (Rojo) &cap; 2B (Azul):</strong> articuladas por <strong>8 aristas bisagra verticales Y</strong> (ej. 1&ndash;10 une M01 con M03).<br>';
+    }
+    const sample = hinges.slice(0, 8).map(h => `<code>${h.name}</code>(${h.models.join('&cap;')})`).join(' &middot; ');
+    const extra = hinges.length > 8 ? ` &hellip; (+${hinges.length - 8} m&aacute;s)` : '';
+    rep = law + `<strong>Grillas bisagra (${hinges.length}):</strong> ${sample}${extra}`;
+  }
+  document.getElementById('hingeReport').innerHTML = rep;
+
+  document.getElementById('hud').innerHTML =
+    `<strong>Activos (${list.length}):</strong> ${list.map(m=>m.id).join(', ') || 'ninguno'}<br>` +
+    `<strong>Cobertura:</strong> ${covered.size}/16 Grillas &middot; <strong>Bisagras:</strong> ${hinges.length}` +
+    (showGephi ? ' &middot; <span style="color:#86efac">Nodos Gephi ON</span>' : '') +
+    (showHoles ? ' &middot; <span style="color:#fca5a5">+12 Caras Agujero</span>' : '') + '<br>' +
+    `<strong>Vista:</strong> ${orthoMode ? 'Ortogonal (paralelismo eucl&iacute;deo puro)' : 'Perspectiva 4D (cubo exterior W=-1 / interior W=+1)'}`;
+}
+syncUI();
+
+// Canvas & mouse
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let dragging = false, lx = 0, ly = 0;
+cv.addEventListener('mousedown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+window.addEventListener('mouseup', () => dragging = false);
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  rot3Y += (e.clientX - lx) * 0.008;
+  rot3X += (e.clientY - ly) * 0.008;
+  lx = e.clientX; ly = e.clientY;
+});
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoom = Math.max(0.55, Math.min(2.1, zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+}, { passive: false });
+
+function project(v4, W, H) {
+  let [x, y, z, w] = v4;
+  let c = Math.cos(rotXW), s = Math.sin(rotXW);
+  [x, w] = [x*c - w*s, x*s + w*c];
+  c = Math.cos(rotYW); s = Math.sin(rotYW);
+  [y, w] = [y*c - w*s, y*s + w*c];
+  c = Math.cos(rotZW); s = Math.sin(rotZW);
+  [z, w] = [z*c - w*s, z*s + w*c];
+
+  let x3, y3, z3;
+  if (orthoMode) {
+    x3 = x * 0.72 + w * 0.36;
+    y3 = y * 0.72 - w * 0.28;
+    z3 = z * 0.72 + w * 0.24;
+  } else {
+    // Classic Schlegel perspective: W = -1 -> outer big cube, W = +1 -> inner small cube!
+    const scale4 = 1.12 / (1.82 + w * 0.92);
+    x3 = x * scale4; y3 = y * scale4; z3 = z * scale4;
+  }
+
+  // 3D rotation
+  const cy = Math.cos(rot3Y), sy = Math.sin(rot3Y);
+  let rx = x3 * cy + z3 * sy, rz = -x3 * sy + z3 * cy;
+  const cx = Math.cos(rot3X), sx = Math.sin(rot3X);
+  let ry = y3 * cx - rz * sx; rz = y3 * sx + rz * cx;
+
+  const rad = Math.min(W, H) * 0.30 * zoom;
+  if (orthoMode) return { sx: W/2 + rx * rad, sy: H/2 + ry * rad, z: rz, w };
+  const p = 4.2 / (4.2 + rz); // Z=-1 (front) slightly bigger than Z=+1 (back), matching Image 4!
+  return { sx: W/2 + rx * p * rad, sy: H/2 + ry * p * rad, z: -rz, w };
+}
+
+let frame = 0;
+function draw() {
+  frame++;
+  const rect = cv.parentElement.getBoundingClientRect();
+  if (cv.width !== Math.floor(rect.width) || cv.height !== Math.floor(rect.height)) {
+    cv.width = Math.floor(rect.width);
+    cv.height = Math.floor(rect.height);
+  }
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+
+  if (autoRot) {
+    rotXW += 0.006;
+    rot3Y += 0.005;
+    document.getElementById('slXW').value = Math.floor((rotXW % (Math.PI*2)) * 100);
+  }
+
+  const pts = VERTS.map(v => project(v.coords, W, H));
+  const list = getActiveList();
+  const { owners, hinges, hingeEdges } = computeHinges(list);
+  const hingeSet = new Set(hinges.map(h => h.vIdx));
+
+  // 1. Optional 12 Hole faces (dashed pink/magenta)
+  if (showHoles) {
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    for (const q of HOLE_FACES_12) {
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.08)';
+      ctx.strokeStyle = 'rgba(251, 113, 133, 0.50)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(pts[q[0]].sx, pts[q[0]].sy);
+      ctx.lineTo(pts[q[1]].sx, pts[q[1]].sy);
+      ctx.lineTo(pts[q[2]].sx, pts[q[2]].sy);
+      ctx.lineTo(pts[q[3]].sx, pts[q[3]].sy);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 2. Active Model square faces (sorted back-to-front)
+  const sortedModels = list.map(m => {
+    const q = m.quad.map(g => g - 1);
+    const avgZ = (pts[q[0]].z + pts[q[1]].z + pts[q[2]].z + pts[q[3]].z) * 0.25;
+    return { m, q, avgZ };
+  }).sort((a, b) => a.avgZ - b.avgZ);
+
+  const fillAlpha = list.length <= 4 ? 0.34 : (list.length <= 8 ? 0.19 : 0.10);
+  for (const { m, q } of sortedModels) {
+    ctx.fillStyle = `rgba(${m.col}, ${fillAlpha})`;
+    ctx.beginPath();
+    ctx.moveTo(pts[q[0]].sx, pts[q[0]].sy);
+    ctx.lineTo(pts[q[1]].sx, pts[q[1]].sy);
+    ctx.lineTo(pts[q[2]].sx, pts[q[2]].sy);
+    ctx.lineTo(pts[q[3]].sx, pts[q[3]].sy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = `rgba(${m.col}, 0.90)`;
+    ctx.lineWidth = list.length <= 4 ? 2.2 : 1.5;
+    ctx.stroke();
+  }
+
+  // 3. Tesseract 32 edges in Miguel's EXACT 3 colors (Red Y/Z, Yellow X, Blue W)
+  for (const [i, j, ax, col] of TESS_EDGES) {
+    ctx.strokeStyle = `rgba(${col}, 0.78)`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(pts[i].sx, pts[i].sy);
+    ctx.lineTo(pts[j].sx, pts[j].sy);
+    ctx.stroke();
+  }
+
+  // 4. Shared Hinge Edges (bright green)
+  if (showHinges && hingeEdges.length > 0) {
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.95)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    for (const [u, v] of hingeEdges) {
+      ctx.moveTo(pts[u].sx, pts[u].sy); ctx.lineTo(pts[v].sx, pts[v].sy);
+    }
+    ctx.stroke();
+  }
+
+  // 5. Optional Gephi Model Nodes (green circles at face centers + 4 green spokes!)
+  if (showGephi) {
+    const gephiList = list.length > 0 ? list : OFFICIAL_MODELS;
+    for (const m of gephiList) {
+      const q = m.quad.map(g => g - 1);
+      const cx = (pts[q[0]].sx + pts[q[1]].sx + pts[q[2]].sx + pts[q[3]].sx) * 0.25;
+      const cy = (pts[q[0]].sy + pts[q[1]].sy + pts[q[2]].sy + pts[q[3]].sy) * 0.25;
+      ctx.strokeStyle = 'rgba(34, 197, 94, 0.75)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (const idx of q) { ctx.moveTo(cx, cy); ctx.lineTo(pts[idx].sx, pts[idx].sy); }
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+      ctx.fillStyle = '#15803d';
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#bbf7d0';
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 8.5px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(m.id, cx, cy + 0.5);
+    }
+  } else if (list.length <= 8) {
+    // Clean model label at center of each active face
+    for (const { m, q } of sortedModels) {
+      const cx = (pts[q[0]].sx + pts[q[1]].sx + pts[q[2]].sx + pts[q[3]].sx) * 0.25;
+      const cy = (pts[q[0]].sy + pts[q[1]].sy + pts[q[2]].sy + pts[q[3]].sy) * 0.25;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(m.id, cx, cy);
+    }
+  }
+
+  // 6. 16 Vertices in Miguel's EXACT 4 Tree Colors (Azul 1-4, Amarillo 5-8, Rojo 9-12, Verde 13-16)
+  const pulse = 0.5 + 0.5 * Math.sin(frame * 0.08);
+  const order = VERTS.map((_, i) => i).sort((a, b) => pts[a].z - pts[b].z);
+  for (const i of order) {
+    const v = VERTS[i];
+    const p = pts[i];
+    const isHinge = showHinges && hingeSet.has(i);
+    const depthR = orthoMode ? 7.5 : Math.max(5.2, 7.6 + p.z * 2.2);
+
+    if (isHinge) {
+      ctx.beginPath();
+      ctx.arc(p.sx, p.sy, depthR + 5 + pulse * 3, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(52, 211, 153, ${0.22 + pulse * 0.16})`;
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#6ee7b7';
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.arc(p.sx, p.sy, depthR, 0, Math.PI * 2);
+    ctx.fillStyle = v.hex;
+    ctx.fill();
+    ctx.lineWidth = isHinge ? 2.2 : 1.5;
+    ctx.strokeStyle = isHinge ? '#ffffff' : '#0b1222';
+    ctx.stroke();
+
+    if (showLabels) {
+      // Crisp color-coded badge matching Miguel's Image 4!
+      const lx = p.sx + depthR + 3, ly = p.sy + 3;
+      const txt = v.name;
+      ctx.font = 'bold 10px Consolas, monospace';
+      const tw = ctx.measureText(txt).width + 6;
+      ctx.fillStyle = v.hex;
+      ctx.fillRect(lx, ly - 9, tw, 13);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.9;
+      ctx.strokeRect(lx, ly - 9, tw, 13);
+      ctx.fillStyle = (v.tree === 'Amarillo') ? '#0b1222' : '#ffffff';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt, lx + 3, ly - 2);
+    }
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+{
+  "project": "Proyecto de Investigacion Estructural del Sudoku",
+  "generated_date": "2026-12-05",
+  "reference_environment": {
+    "os": "Windows 11 x64",
+    "cpp_compiler": "MSVC 19.31.31104 x64 (compatible GCC/Clang C++17)",
+    "python": "Python 3.12.5 + NumPy"
+  },
+  "artifacts": [
+    {
+      "file": "mat04_v3_uint128_exact.cpp",
+      "bytes": 17790,
+      "sha256": "E3B88311CA19B1148BB871BDB81FA6321673EEBC4237CEAD49AF4EB5791AC1DB",
+      "document": "Formula_Positiva_Dual_Sudoku_9x9.pdf (v3.1 ES/EN)",
+      "compile_linux": "g++ -O3 -std=c++17 mat04_v3_uint128_exact.cpp -o mat04_v3_exact",
+      "compile_msvc": "cl /O2 /EHsc /std:c++17 mat04_v3_uint128_exact.cpp",
+      "run": "./mat04_v3_exact",
+      "expected": "K_1(3)..K_8(3)=K_9(3)=S(3)=6670903752021072936960 en uint128 sin CRT; rawChk PASS k=1..5"
+    },
+    {
+      "file": "mat04_v3_knuth_independent.cpp",
+      "bytes": 6261,
+      "sha256": "06C425B6C455E983DD295CB69EB0EA41DB54E83E99258908437FD70871628866",
+      "document": "Formula_Positiva_Dual_Sudoku_9x9.pdf (v3.1 ES/EN)",
+      "compile_linux": "g++ -O3 -std=c++17 mat04_v3_knuth_independent.cpp -o mat04_v3_knuth",
+      "compile_msvc": "cl /O2 /EHsc /std:c++17 mat04_v3_knuth_independent.cpp",
+      "run": "./mat04_v3_knuth",
+      "expected": "N=200000 trayectorias insesgadas Knuth; k=6 (+1.28s), k=7 (+1.07s), k=8 (-0.14s); 58.28% A18"
+    },
+    {
+      "file": "auditoria_puente_mis001_003.py",
+      "bytes": 11837,
+      "sha256": "9FFA09686BBEBD5FDE0E2D0E4B22A63BA2EF7B656873B823E2D5A5B37C523325",
+      "document": "Puente_Algebraico_Orbitas_Tensores_Sudoku.pdf (v1.1)",
+      "run": "python3 auditoria_puente_mis001_003.py",
+      "dependencies": "Python 3 stdlib (cero dependencias externas)",
+      "expected": "100% PASS en MIS-001 (ker=H_b), MIS-002 (X(t), 2 orbitas, O(3)=3546146300288), MIS-003 (16 escalones 16x16)"
+    },
+    {
+      "file": "hecke_exact_16x16.cpp",
+      "bytes": 13536,
+      "sha256": "B75872A137F69611A2C0496CE84EA337FA45F21F429BE75620DDD3F9CCDEF46D",
+      "document": "Frontera_Espectral_Hecke_Sudoku_16x16.pdf (v1.2)",
+      "compile_linux": "g++ -O3 -std=c++17 hecke_exact_16x16.cpp -o hecke_exact_16x16",
+      "compile_msvc": "cl /O2 /EHsc /std:c++17 hecke_exact_16x16.cpp",
+      "run": "./hecke_exact_16x16 hecke_16x16_exact_data.json",
+      "expected": "165 clases en H*g_perp; 43 clases dobles (|P_16|=2627625); 79507 constantes exactas con balance detallado 100% PASS"
+    },
+    {
+      "file": "auditoria_espectral_16x16.py",
+      "bytes": 37464,
+      "sha256": "DDB39DA74B3C2B79A6BAAEF641F81D144E7F6BC274BD1A3AA65F857D240A9868",
+      "document": "Frontera_Espectral_Hecke_Sudoku_16x16.pdf (v1.2)",
+      "run": "python3 auditoria_espectral_16x16.py --data hecke_16x16_exact_data.json --export-csv catalogo_198_orbitas_R16.csv",
+      "dependencies": "Python 3 + NumPy",
+      "expected": "100% PASS en ESP-01..ESP-05 (MIS-004..MIS-007): 28 Specht, 198 orbitas, H_4=C^23+M_2(C)^5, 5.962800240e+98 deg<=2, Gershgorin 3114.3x rango Tucker 2627625"
+    },
+    {
+      "file": "catalogo_198_orbitas_R16.csv",
+      "bytes": 19159,
+      "sha256": "1A90E891C15D40D060D445889DFB2C13A660058C4ECECA92BB388982F2026A8E",
+      "document": "Frontera_Espectral_Hecke_Sudoku_16x16.pdf (v1.2)",
+      "expected": "198 filas (sum vec_orbits=201, sum valid_vecs=38550, sum orbit_size_nnz=3345914990042625, sum mass_R16=80306439693480000)"
+    }
+  ]
+}

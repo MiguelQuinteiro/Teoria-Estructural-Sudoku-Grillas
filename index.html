@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teoría Estructural del Sudoku mediante Grillas — Portal Científico e Interactivo</title>
+<style>
+  :root {
+    --bg: #070c17;
+    --card: #10192c;
+    --border: #1f3154;
+    --text: #e6eefb;
+    --muted: #93a8cc;
+    --gold: #f5b942;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --red: #f45b69;
+    --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 0%, #142341 0%, var(--bg) 52%);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.55;
+    padding: 0 0 60px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px; }
+  .hero {
+    background: linear-gradient(135deg, rgba(20,35,66,0.92), rgba(11,18,34,0.95));
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 30px 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+  }
+  .kicker {
+    display: inline-block; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; color: var(--gold); background: rgba(245,185,66,0.14);
+    border: 1px solid rgba(245,185,66,0.35); padding: 3px 10px; border-radius: 99px; margin-bottom: 12px;
+  }
+  h1 { font-size: 1.85rem; line-height: 1.22; margin-bottom: 10px; }
+  h1 span { color: var(--cyan); }
+  .lead { color: var(--muted); font-size: 0.98rem; max-width: 860px; margin-bottom: 18px; }
+  .authors { font-size: 0.86rem; color: #cbd5e1; margin-bottom: 18px; }
+  .authors strong { color: #fff; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .cta {
+    display: inline-flex; align-items: center; gap: 7px; text-decoration: none;
+    padding: 9px 15px; border-radius: 8px; font-size: 0.86rem; font-weight: 600;
+    border: 1px solid transparent; transition: 0.16s;
+  }
+  .cta.primary { background: var(--gold); color: #09111f; }
+  .cta.primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .cta.secondary { background: #162542; color: #fff; border-color: #2d4778; }
+  .cta.secondary:hover { border-color: var(--cyan); background: #1c3157; }
+  .cta.yt { background: #4c1721; color: #fecdd3; border-color: var(--red); }
+  .cta.yt:hover { background: #6b1d2b; }
+
+  .metrics {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px; margin-bottom: 26px;
+  }
+  .metric {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+  }
+  .metric .num { font-size: 1.32rem; font-weight: 800; color: var(--gold); font-family: Consolas, monospace; }
+  .metric .lbl { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+
+  h2 {
+    font-size: 1.18rem; color: var(--cyan); margin: 26px 0 12px;
+    padding-bottom: 6px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    transition: border-color 0.15s, transform 0.15s;
+  }
+  .card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+  .card h3 { font-size: 1rem; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card p { font-size: 0.84rem; color: var(--muted); }
+  .badge {
+    font-size: 0.68rem; padding: 2px 8px; border-radius: 99px; font-weight: 700; white-space: nowrap;
+  }
+  .b-gold { background: rgba(245,185,66,0.18); color: var(--gold); }
+  .b-cyan { background: rgba(56,189,248,0.18); color: var(--cyan); }
+  .b-grn  { background: rgba(52,211,153,0.18); color: var(--green); }
+  .b-vio  { background: rgba(167,139,250,0.18); color: var(--violet); }
+  .link-btn {
+    display: inline-block; align-self: flex-start; text-decoration: none;
+    background: #162645; color: #dbeafe; border: 1px solid #2b4575;
+    padding: 6px 12px; border-radius: 7px; font-size: 0.8rem; font-weight: 600;
+  }
+  .link-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  table {
+    width: 100%; border-collapse: collapse; background: var(--card);
+    border: 1px solid var(--border); border-radius: 12px; overflow: hidden; font-size: 0.84rem;
+  }
+  th, td { padding: 10px 12px; border-bottom: 1px solid #1b2b49; text-align: left; }
+  th { background: #0c1527; color: var(--cyan); font-weight: 600; }
+  td a { color: #93c5fd; text-decoration: none; font-weight: 600; }
+  td a:hover { color: var(--gold); text-decoration: underline; }
+  footer {
+    margin-top: 34px; padding-top: 16px; border-top: 1px solid var(--border);
+    font-size: 0.8rem; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div class="kicker">Investigaci&oacute;n Independiente &middot; 15 A&ntilde;os &middot; Edici&oacute;n v2.0.4 (2026)</div>
+    <h1>Teor&iacute;a Estructural del Sudoku mediante <span>Grillas</span></h1>
+    <p class="lead">
+      De las 16 Grillas del Shidoku 4&times;4 y su Teseracto Q<sub>4</sub> al conteo exacto sin backtracking de los
+      6.670.903.752.021.072.936.960 Sudokus 9&times;9 en 8,17 segundos, la taxonom&iacute;a completa de las 161 &oacute;rbitas de
+      Anti-Grillas A<sub>18</sub> y la frontera espectral no conmutativa del Sudoku 16&times;16 (&Aacute;lgebra de Hecke H<sub>4</sub>).
+    </p>
+    <div class="authors">
+      <strong>Autores:</strong> Miguel &Aacute;ngel Quinteiro Fern&aacute;ndez &middot; Miguel &Aacute;ngel Quinteiro Pi&ntilde;ero<br>
+      <strong>Colaboraci&oacute;n IA:</strong> <em>Nexus-Prime</em> &middot; <em>Google Antigravity</em> &middot; <em>Minerva (ChatGPT &mdash; Auditor&iacute;a Adversarial Independiente)</em>
+    </div>
+    <div class="hero-actions">
+      <a class="cta primary" href="PDF/Monografia_Teoria_Estructural_Sudoku_Grillas.pdf" target="_blank">Leer Monograf&iacute;a Unificada (34 p&aacute;gs. PDF)</a>
+      <a class="cta yt" href="https://youtu.be/GNo_ex2OfgI" target="_blank">&#9654; Ver Video Divulgativo (YouTube, 6 min)</a>
+      <a class="cta secondary" href="teseracto_4x4_topologia.html">Abrir Teseracto 4&times;4 (4D)</a>
+      <a class="cta secondary" href="explorador_46656_3d.html">Abrir Explorador 3D (46.656 Grillas)</a>
+      <a class="cta secondary" href="curvas_parametros_sudoku.html">Curvas &amp; Espectro Hecke</a>
+    </div>
+  </section>
+
+  <section class="metrics">
+    <div class="metric"><div class="num">8,17 s</div><div class="lbl">C&aacute;lculo exacto de S(3) = 6,67&times;10<sup>21</sup> en <code>uint128</code> sin backtracking ni CRT</div></div>
+    <div class="metric"><div class="num">46.656 / 5.184</div><div class="lbl">Cristal (S<sub>3</sub>)<sup>6</sup> y C&eacute;lula Unitaria &omega;<sub>1</sub> que cuantiza las 16 simetr&iacute;as y &chi;(&Delta;(G<sub>3</sub>))</div></div>
+    <div class="metric"><div class="num">161 &oacute;rb. A<sub>18</sub></div><div class="lbl">Taxonom&iacute;a 100% exhaustiva de Anti-Grillas (C<sub>5</sub>/C<sub>7</sub>/C<sub>9</sub>) + testigo A<sub>27</sub></div></div>
+    <div class="metric"><div class="num">H<sub>4</sub> &cong; C<sup>23</sup> &oplus; M<sub>2</sub><sup>5</sup></div><div class="lbl">198 &oacute;rbitas R<sub>16</sub>, pletismo s<sub>4</sub>[s<sub>4</sub>], Gershgorin 3.114&times; y grado &le;2 = 5,962800240&times;10<sup>98</sup></div></div>
+  </section>
+
+  <h2>1. Visualizadores Interactivos en Navegador <span class="badge b-grn">100% WebGL / HTML5</span></h2>
+  <div class="grid-2">
+    <div class="card">
+      <div>
+        <h3>Teseracto 4&times;4: 24 Caras = 12 Modelos + 12 Agujeros <span class="badge b-gold">4D Interactivo</span></h3>
+        <p>Las 16 Grillas oficiales (Azul, Amarillo, Rojo, Verde), las 3 foliaciones paralelas (Familia 1 Rojo, 2A Amarillo, 2B Azul), Grillas bisagra, nodos Gephi y caracter&iacute;stica de Euler &chi; = &minus;4, Betti (1,5,0,0).</p>
+      </div>
+      <a class="link-btn" href="teseracto_4x4_topologia.html">Explorar Teseracto 4&times;4 &rarr;</a>
+    </div>
+    <div class="card">
+      <div>
+        <h3>Explorador 3D del Cristal de 46.656 Grillas (9&times;9) <span class="badge b-cyan">WebGL2 &middot; 4 Pasos</span></h3>
+        <p>Vuelo interactivo desde 5 placas paralelas 3&times;3 de Familia Uno hasta las 5.184 placas completas, bisagras con Nivel 2 (2A&ndash;2D), los 16 niveles en Grilla 1 y las 17.972 vecinas disjuntas en tiempo real.</p>
+      </div>
+      <a class="link-btn" href="explorador_46656_3d.html">Entrar al Cristal 46.656 &rarr;</a>
+    </div>
+    <div class="card">
+      <div>
+        <h3>Curvas Estructurales y Espectro Hecke (8 Vistas) <span class="badge b-vio">Datos Exactos</span></h3>
+        <p>Escalado b=2..5, escalera exacta K<sub>1</sub>&hellip;K<sub>9</sub>, los 28 m&oacute;dulos de Specht del 16&times;16, bloques no conmutativos M<sub>2</sub>(C) y curva Eckart&ndash;Young de rango Tucker.</p>
+      </div>
+      <a class="link-btn" href="curvas_parametros_sudoku.html">Abrir Panel de Curvas &rarr;</a>
+    </div>
+    <div class="card">
+      <div>
+        <h3>Reporte Maestro Interactivo (4&times;4, 9&times;9 y 16&times;16) <span class="badge b-grn">Red Neuronal Viva</span></h3>
+        <p>S&iacute;ntesis web completa de todas las misiones (M-01..M-06 y MAT-01..MAT-06), incluyendo laboratorio interactivo de la red equivariante 4&times;4 en vivo en el navegador.</p>
+      </div>
+      <a class="link-btn" href="resultado.html">Abrir Reporte Maestro &rarr;</a>
+    </div>
+  </div>
+
+  <h2>2. Biblioteca Cient&iacute;fica Completa (PDF) <span class="badge b-gold">7 Documentos Auditados</span></h2>
+  <table>
+    <thead>
+      <tr><th>Documento</th><th>Versi&oacute;n</th><th>P&aacute;gs.</th><th>Acceso Directo</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Monograf&iacute;a Unificada</strong> &mdash; <em>Teor&iacute;a Estructural del Sudoku mediante Grillas</em></td><td><code>v2.0.4</code></td><td>34</td><td><a href="PDF/Monografia_Teoria_Estructural_Sudoku_Grillas.pdf" target="_blank">Abrir PDF</a></td></tr>
+      <tr><td><strong>Glosario Did&aacute;ctico</strong> &mdash; <em>Glosario Matem&aacute;tico&ndash;Computacional del Sudoku</em></td><td><code>v1.0.1</code></td><td>9</td><td><a href="PDF/Glosario_Matematico_Computacional_Sudoku.pdf" target="_blank">Abrir PDF</a></td></tr>
+      <tr><td><strong>Nota T&eacute;cnica 1</strong> &mdash; <em>Invariancia de Escala y Cuantizaci&oacute;n Orbital</em></td><td><code>v2.1</code></td><td>7</td><td><a href="PDF/Invariancia_de_Escala_Cuantizacion_Orbital_Sudoku_v2.pdf" target="_blank">Abrir PDF</a></td></tr>
+      <tr><td><strong>Nota T&eacute;cnica 2 (ES)</strong> &mdash; <em>F&oacute;rmula Positiva Dual 9&times;9</em></td><td><code>v3.1</code></td><td>7</td><td><a href="PDF/Formula_Positiva_Dual_Sudoku_9x9.pdf" target="_blank">Abrir PDF</a></td></tr>
+      <tr><td><strong>Nota T&eacute;cnica 2 (EN)</strong> &mdash; <em>Positive Dual Formula 9&times;9</em></td><td><code>v3.1</code></td><td>7</td><td><a href="PDF/Positive_Dual_Formula_Sudoku_9x9_EN.pdf" target="_blank">Abrir PDF</a></td></tr>
+      <tr><td><strong>Nota T&eacute;cnica 3</strong> &mdash; <em>Puente Algebraico &Oacute;rbitas &harr; Tensores</em></td><td><code>v1.1</code></td><td>6</td><td><a href="PDF/Puente_Algebraico_Orbitas_Tensores_Sudoku.pdf" target="_blank">Abrir PDF</a></td></tr>
+      <tr><td><strong>Nota T&eacute;cnica 4</strong> &mdash; <em>Frontera Espectral Hecke 16&times;16 (H<sub>4</sub>, s<sub>4</sub>[s<sub>4</sub>], Tucker)</em></td><td><code>v1.2</code></td><td>7</td><td><a href="PDF/Frontera_Espectral_Hecke_Sudoku_16x16.pdf" target="_blank">Abrir PDF</a></td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. C&oacute;digo Fuente Auditable y Reproducibilidad <span class="badge b-cyan">SHA-256 Verificado</span></h2>
+  <div class="grid-2">
+    <div class="card">
+      <div>
+        <h3>C&oacute;digo C++17 &amp; Python Autocontenido</h3>
+        <p>Incluye <code>mat04_v3_uint128_exact.cpp</code>, <code>mat04_v3_knuth_independent.cpp</code>, <code>hecke_exact_16x16.cpp</code>, <code>auditoria_puente_mis001_003.py</code>, <code>auditoria_espectral_16x16.py</code> y <code>catalogo_198_orbitas_R16.csv</code>.</p>
+      </div>
+      <a class="link-btn" href="CODIGO_AUDITORIA/MANIFEST.json" target="_blank">Ver MANIFEST.json</a>
+    </div>
+    <div class="card">
+      <div>
+        <h3>Registro Maestro de Versiones y Huellas</h3>
+        <p>Trazabilidad completa de misiones, auditor&iacute;as cruzadas y correcciones en <code>CHANGELOG.md</code>, sumas criptogr&aacute;ficas en <code>SHA256SUMS.txt</code> y metadatos citables en <code>CITATION.cff</code>.</p>
+      </div>
+      <a class="link-btn" href="CODIGO_AUDITORIA/SHA256SUMS.txt" target="_blank">Ver SHA256SUMS.txt</a>
+    </div>
+  </div>
+
+  <footer>
+    <div>Licencia: MIT (c&oacute;digo y visualizadores) &middot; CC BY 4.0 (monograf&iacute;a, notas t&eacute;cnicas y cat&aacute;logos).</div>
+    <div>Proyecto de Investigaci&oacute;n Estructural del Sudoku &middot; 2011&ndash;2026</div>
+  </footer>
+</div>
+</body>
+</html>

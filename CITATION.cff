@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+title: "Teoría Estructural del Sudoku mediante Grillas: del Shidoku 4×4 al Álgebra de Hecke 16×16"
+message: "Si utilizas esta monografía, las notas técnicas, los visualizadores o el código de auditoría, por favor cita este repositorio."
+type: dataset
+version: "2.0.4"
+date-released: "2026-12-06"
+authors:
+  - family-names: "Quinteiro Fernández"
+    given-names: "Miguel Ángel"
+  - family-names: "Quinteiro Piñero"
+    given-names: "Miguel Ángel"
+keywords:
+  - Sudoku
+  - Algebraic Combinatorics
+  - Group Theory
+  - Hecke Algebra
+  - Plethysm
+  - Positive Dual Formula
+  - Anti-Grids
+  - Equivariant Graph Neural Networks
+  - Tesseract
+license: "MIT"
+abstract: >-
+  Quince años de investigación independiente (colaboración Humano–IA con Nexus-Prime,
+  Google Antigravity y auditoría adversarial independiente de Minerva/ChatGPT) sobre la
+  arquitectura estructural del Sudoku en órdenes N = b^2 (4×4, 9×9, 16×16 y 25×25) a
+  través del cristal de Grillas T_b ≅ (S_b)^{2b}. Incluye la Monografía Unificada v2.0.4,
+  4 Notas Técnicas formales, Glosario Matemático–Computacional, 4 visualizadores web
+  interactivos (Teseracto 4×4, Explorador 3D de 46.656 Grillas, Curvas Espectrales y
+  Panel Maestro) y el paquete auditable en C++/Python con verificación SHA-256.

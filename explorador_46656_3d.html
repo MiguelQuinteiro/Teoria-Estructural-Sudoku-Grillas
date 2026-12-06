@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Explorador 3D Humano — Del Modelo 3×3 al Cristal de 46.656 Grillas (Sudoku 9×9)</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: rgba(12, 19, 34, 0.94);
+    --border: #1f3152;
+    --text: #e6eefb;
+    --muted: #93a8cc;
+    --red: #ef4444;
+    --yel: #eab308;
+    --blu: #3b82f6;
+    --grn: #22c55e;
+    --cyan: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; }
+  #gl, #hud2d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #gl { cursor: grab; z-index: 1; }
+  #gl:active { cursor: grabbing; }
+  #hud2d { pointer-events: none; z-index: 2; }
+
+  /* Guided Story Bar (top-left) */
+  .topbar {
+    position: fixed; top: 10px; left: 12px; right: 356px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 11px;
+    padding: 9px 13px; backdrop-filter: blur(8px); z-index: 10;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .topbar h1 { font-size: 0.96rem; font-weight: 700; }
+  .topbar h1 span { color: var(--yel); }
+  .story-box {
+    background: rgba(8, 14, 26, 0.85); border-left: 3px solid var(--yel);
+    border-radius: 6px; padding: 6px 10px; font-size: 0.76rem; line-height: 1.42; color: #dbeafe;
+  }
+  .story-box strong { color: #fff; }
+  .story-box code { color: #93c5fd; font-family: Consolas, monospace; font-size: 0.73rem; }
+
+  /* Bottom bar */
+  .botbar {
+    position: fixed; bottom: 10px; left: 12px; right: 356px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 6px 12px; backdrop-filter: blur(8px); z-index: 10; font-size: 0.72rem; color: var(--muted);
+  }
+  .botbar kbd {
+    background: #172540; border: 1px solid #304975; border-radius: 4px;
+    padding: 1px 5px; color: #dbeafe; font-family: Consolas, monospace; font-size: 0.69rem;
+  }
+
+  /* Right Sidebar */
+  .sidebar {
+    position: fixed; top: 10px; right: 10px; bottom: 10px; width: 338px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    backdrop-filter: blur(10px); z-index: 20; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sb-scroll { flex: 1; overflow-y: auto; padding: 10px 11px; display: flex; flex-direction: column; gap: 10px; }
+  .sb-scroll::-webkit-scrollbar { width: 6px; }
+  .sb-scroll::-webkit-scrollbar-thumb { background: #263a61; border-radius: 3px; }
+  .sec {
+    background: rgba(8, 13, 25, 0.78); border: 1px solid #1a2946; border-radius: 9px;
+    padding: 8px 10px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .sec h3 {
+    font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.45px; color: var(--cyan);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .btn {
+    background: #14213b; color: var(--text); border: 1px solid #283f6a; border-radius: 6px;
+    padding: 5px 8px; font-size: 0.73rem; cursor: pointer; transition: 0.13s;
+  }
+  .btn:hover { background: #1d3156; border-color: var(--cyan); }
+  .btn.active { background: #1a3b63; border-color: var(--cyan); color: #fff; font-weight: 600; }
+  .btn.red.active { background: #5a1818; border-color: var(--red); color: #fecaca; }
+  .btn.yel.active { background: #4d3b0b; border-color: var(--yel); color: #fef08a; }
+  .btn.blu.active { background: #173061; border-color: var(--blu); color: #bfdbfe; }
+  .btn.grn.active { background: #114027; border-color: var(--grn); color: #bbf7d0; }
+  .step-btn {
+    flex: 1; min-width: 115px; text-align: left; padding: 6px 9px;
+    border-radius: 7px; border: 1px solid #2b4370; background: #121f38; color: var(--text);
+    cursor: pointer; font-size: 0.74rem; line-height: 1.25; transition: 0.14s;
+  }
+  .step-btn:hover { border-color: #fff; }
+  .step-btn.active { background: #1f3c66; border-color: var(--yel); box-shadow: 0 0 0 1px rgba(234,179,8,0.4); }
+  .step-btn strong { display: block; font-size: 0.76rem; color: #fef08a; }
+  .step-btn span { font-size: 0.67rem; color: var(--muted); }
+  .slider-grp { display: flex; flex-direction: column; gap: 3px; font-size: 0.72rem; color: var(--muted); }
+  .slider-grp .top { display: flex; justify-content: space-between; }
+  .slider-grp strong { color: var(--text); font-family: Consolas, monospace; }
+  .slider-grp input[type=range] { width: 100%; accent-color: var(--yel); }
+  .lvl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .lvl-btn {
+    background: #101b31; border: 1px solid #223557; border-radius: 6px;
+    padding: 4px 3px; color: var(--text); font-size: 0.68rem; cursor: pointer;
+    text-align: center; transition: 0.12s; border-left-width: 3px;
+  }
+  .lvl-btn:hover { border-color: #fff; }
+  .lvl-btn.active { background: #1c3154; border-color: #fff; font-weight: 700; }
+  .lvl-btn small { display: block; font-size: 0.59rem; color: var(--muted); }
+  .s9-wrap { display: flex; gap: 8px; align-items: flex-start; }
+  .s9 {
+    display: grid; grid-template-columns: repeat(9, 17px); grid-template-rows: repeat(9, 17px);
+    border: 2px solid var(--cyan); background: #0a1222; flex-shrink: 0;
+  }
+  .s9c {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.61rem; font-weight: 700; border: 0.5px solid #1d2d4a;
+  }
+  .s9c.br { border-right: 1.5px solid #60a5fa; }
+  .s9c.bb { border-bottom: 1.5px solid #60a5fa; }
+  .s9-info { font-size: 0.69rem; line-height: 1.4; color: var(--muted); word-break: break-word; }
+  .s9-info strong { color: var(--text); }
+  .s9-info code { color: #93c5fd; font-family: Consolas, monospace; font-size: 0.66rem; }
+  .pill { font-size: 0.65rem; padding: 1px 6px; border-radius: 99px; background: rgba(56,189,248,0.18); color: var(--cyan); font-weight: 600; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="hud2d"></canvas>
+
+<!-- Top Guided Story Bar -->
+<div class="topbar">
+  <div class="top-row">
+    <h1>Cristal 9&times;9 (46.656 Grillas) &middot; <span>De 1 Placa 3&times;3 al Monstruo Completo</span></h1>
+    <div class="btn-row">
+      <button class="btn active" id="navOrbit">&Oacute;rbita</button>
+      <button class="btn grn" id="navFly">Vuelo Libre (WASD)</button>
+      <button class="btn active" id="btnLabels">Etiquetas G#</button>
+      <button class="btn" id="btnAutoRot">Auto-Giro</button>
+    </div>
+  </div>
+  <!-- 4 Guided Human Steps -->
+  <div class="btn-row">
+    <button class="step-btn active" id="step1">
+      <strong>Paso 1: Placas Paralelas (Fam. 1)</strong>
+      <span>Como las 4 caras rojas del 4&times;4, pero en placas 3&times;3</span>
+    </button>
+    <button class="step-btn" id="step2">
+      <strong>Paso 2: Bisagras Fam. 1 &cap; Fam. 2</strong>
+      <span>Rojo + Amarillo (2A) + Azul (2C) pegados en 3 Grillas</span>
+    </button>
+    <button class="step-btn" id="step3">
+      <strong>Paso 3: Los 16 Niveles en G1</strong>
+      <span>Tu Hipergrafo pivotado en Grilla 1 (16 colores)</span>
+    </button>
+    <button class="step-btn" id="step4">
+      <strong>Paso 4: Monstruo 46.656 + 17.972</strong>
+      <span>Aleja la c&aacute;mara y ve todo el cristal 9&times;9</span>
+    </button>
+  </div>
+  <div class="story-box" id="storyBox"></div>
+</div>
+
+<div class="botbar">
+  <div>
+    <strong>Arrastra:</strong> rotar &middot; <strong>Rueda:</strong> acercar/alejar &middot; <strong>Clic derecho:</strong> mover &nbsp;|&nbsp;
+    <strong>Vuelo Libre:</strong> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>Q</kbd>/<kbd>E</kbd> + <kbd>Shift</kbd>
+  </div>
+  <div id="fpsTag">46.656 Grillas listas en GPU</div>
+</div>
+
+<!-- Right Control Panel -->
+<div class="sidebar">
+  <div class="sb-scroll">
+
+    <!-- 1. Parallel Plates of Familia 1 -->
+    <div class="sec">
+      <h3>1. Familia 1 ROJO (5.184 Placas 3&times;3)</h3>
+      <div class="slider-grp">
+        <div class="top"><span>Placas paralelas visibles</span><strong id="valF1">5 / 5.184</strong></div>
+        <input type="range" id="slF1" min="0" max="5184" value="5">
+      </div>
+      <div class="btn-row">
+        <button class="btn red" id="f1_1">Solo 1 (M1)</button>
+        <button class="btn red active" id="f1_5">5 pisos</button>
+        <button class="btn red" id="f1_27">27 (3&times;3&times;3)</button>
+        <button class="btn red" id="f1_216">216</button>
+        <button class="btn red" id="f1_5184">Todas 5.184</button>
+      </div>
+    </div>
+
+    <!-- 2. Familia 2 (2A, 2B, 2C, 2D) Hinges -->
+    <div class="sec">
+      <h3>2. Nivel 2 (|Stab|=162) y Grillas Bisagra</h3>
+      <div style="font-size:0.7rem;color:var(--muted);line-height:1.35;">
+        Igual que en tu Teseracto 4&times;4: <strong style="color:#fef08a">2A/2B (Amarillo)</strong> se pegan a M1 por <code>1&middot;6403&middot;12673</code>; <strong style="color:#93c5fd">2C/2D (Azul)</strong> por <code>1&middot;18268&middot;31301</code>.
+      </div>
+      <div class="btn-row">
+        <button class="btn yel" id="b2A">2A Amarillo</button>
+        <button class="btn yel" id="b2B">2B Amarillo</button>
+        <button class="btn blu" id="b2C">2C Azul</button>
+        <button class="btn blu" id="b2D">2D Azul</button>
+        <button class="btn grn" id="b2Clear">Apagar Fam. 2</button>
+      </div>
+    </div>
+
+    <!-- 3. Background 46,656 Universe & 17,972 Neighbors -->
+    <div class="sec">
+      <h3>3. Nube de Fondo (46.656 Grillas)</h3>
+      <div class="btn-row">
+        <button class="btn active" id="bgOff">Apagada (sin ruido)</button>
+        <button class="btn" id="bgFaint">Tenue (46.656)</button>
+        <button class="btn grn" id="bgNeigh">Solo 17.972 vecinas G1</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn active" id="layPlates">Espacio: Placas Fam. 1</button>
+        <button class="btn" id="layGal">Galaxia 216&times;216</button>
+        <button class="btn" id="layHex">Hexaracto 6D</button>
+      </div>
+    </div>
+
+    <!-- 4. All 16 Levels in Grilla 1 -->
+    <div class="sec">
+      <h3>4. Los 16 Niveles en Grilla 1 <span class="pill" id="lvlPill">1/16</span></h3>
+      <div class="btn-row">
+        <button class="btn" id="lvlAll">Los 16</button>
+        <button class="btn" id="lvlAq">Aquirales (648,72,8)</button>
+        <button class="btn" id="lvlNone">Ninguno</button>
+      </div>
+      <div class="lvl-grid" id="lvlGrid"></div>
+    </div>
+
+    <!-- 5. 9x9 Live Board Inspector -->
+    <div class="sec">
+      <h3>5. Tablero 9&times;9 del Modelo en Foco</h3>
+      <div class="s9-wrap">
+        <div class="s9" id="board9"></div>
+        <div class="s9-info" id="inspInfo"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. EXACT 46,656 GRILLAS & 5,184 FAMILIA 1 MODELS (100% MATCH TO OFFICIAL CSVs)
+// ============================================================================
+const P3 = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+const P3_KEY = {}; P3.forEach((p,i)=>{ P3_KEY[p.join('')]=i; });
+const MULT_S3 = P3.map(pa => P3.map(pb => P3_KEY[[pa[pb[0]],pa[pb[1]],pa[pb[2]]].join('')]));
+const C3_IDX = [0, 3, 4];
+const HEX_POS = [0, 1, 5, 2, 4, 3];
+const N_GRILLAS = 46656;
+
+const gCells = new Uint8Array(N_GRILLAS * 9);
+const gCoords6 = new Uint8Array(N_GRILLAS * 6);
+const gMask0 = new Uint32Array(N_GRILLAS);
+const gMask1 = new Uint32Array(N_GRILLAS);
+const gMask2 = new Uint32Array(N_GRILLAS);
+const gRow1Col = new Uint8Array(N_GRILLAS);
+const coord6ToId = new Int32Array(N_GRILLAS);
+const f1Models = new Int32Array(5184 * 9);
+const gToF1Model = new Int32Array(N_GRILLAS);
+const gToF1Slot = new Uint8Array(N_GRILLAS);
+const isNeighG1 = new Uint8Array(N_GRILLAS);
+
+const COL9 = [
+  [0.23,0.51,0.96],[0.92,0.70,0.03],[0.94,0.27,0.27],
+  [0.13,0.77,0.37],[0.66,0.33,0.97],[0.02,0.71,0.83],
+  [0.98,0.45,0.09],[0.93,0.28,0.60],[0.52,0.80,0.09]
+];
+const COL9_HEX = ['#3b82f6','#eab308','#ef4444','#22c55e','#a855f7','#06b6d4','#f97316','#ec4899','#84cc16'];
+function hexToRgb(h){ return [parseInt(h.slice(1,3),16)/255, parseInt(h.slice(3,5),16)/255, parseInt(h.slice(5,7),16)/255]; }
+
+// Exact 16 G1-pivoted representatives from LABORATORIO_SUDOKU/Primeros_Representantes.txt
+const LEVELS_16 = [
+  { lvl:1,  stab:648, orb:5184,    c1:1,   aq:true,  hex:'#ef4444', ids:[1,6403,12673,18268,24670,30940,31301,37703,43973] },
+  { lvl:2,  stab:162, orb:20736,   c1:4,   aq:false, hex:'#eab308', ids:[1,6403,12673,19720,25228,28930,33323,37109,42545] },
+  { lvl:3,  stab:108, orb:31104,   c1:6,   aq:false, hex:'#f97316', ids:[1,6403,12673,18268,24670,30940,31367,37637,44039] },
+  { lvl:4,  stab:72,  orb:46656,   c1:9,   aq:true,  hex:'#84cc16', ids:[1,6428,15266,19173,23740,28401,31680,37349,46626] },
+  { lvl:5,  stab:54,  orb:62208,   c1:12,  aq:false, hex:'#22c55e', ids:[1,6403,12673,18268,24670,30940,32753,38261,41963] },
+  { lvl:6,  stab:36,  orb:93312,   c1:18,  aq:false, hex:'#10b981', ids:[1,6403,12673,18269,24671,30941,31366,37636,44038] },
+  { lvl:7,  stab:27,  orb:124416,  c1:24,  aq:false, hex:'#14b8a6', ids:[1,6403,12673,18334,24604,31006,32753,38261,41963] },
+  { lvl:8,  stab:18,  orb:186624,  c1:36,  aq:false, hex:'#06b6d4', ids:[1,6403,12673,18268,24605,31078,31294,37703,43973] },
+  { lvl:9,  stab:12,  orb:279936,  c1:54,  aq:false, hex:'#0ea5e9', ids:[1,6403,12673,18268,24670,30940,31301,37985,43691] },
+  { lvl:10, stab:9,   orb:373248,  c1:72,  aq:false, hex:'#3b82f6', ids:[1,6403,12673,18334,24604,31006,31595,37985,43397] },
+  { lvl:11, stab:8,   orb:419904,  c1:81,  aq:true,  hex:'#6366f1', ids:[1,6403,12673,18268,24953,30659,31301,38554,43120] },
+  { lvl:12, stab:6,   orb:559872,  c1:108, aq:false, hex:'#8b5cf6', ids:[1,6340,12793,18214,24677,31079,31295,37702,43963] },
+  { lvl:13, stab:4,   orb:839808,  c1:162, aq:false, hex:'#a855f7', ids:[1,6403,12673,18268,24953,30659,31301,37984,43690] },
+  { lvl:14, stab:3,   orb:1119744, c1:216, aq:false, hex:'#d946ef', ids:[1,6340,12793,18214,24667,31006,31301,37703,43973] },
+  { lvl:15, stab:2,   orb:1679616, c1:324, aq:false, hex:'#ec4899', ids:[1,6403,12673,18268,24605,31012,31943,37630,43463] },
+  { lvl:16, stab:1,   orb:3359232, c1:648, aq:false, hex:'#f43f5e', ids:[1,6340,12793,18214,24667,31006,31301,37985,43691] }
+];
+
+// Exact 4 G1 models of Nivel 2 (CSV/familia02.csv) colored with Miguel's Yellow (2A/2B) & Blue (2C/2D) code!
+// Ordered in natural 3x3 grid order so their 3-Grilla hinge line with M1 is a clean edge!
+const FAM2_SEEDS = [
+  { tag:'2A', hex:'#eab308', hinge:'{1, 6403, 12673}', ids:[1,6403,12673, 19720,25228,28930, 33323,37109,42545] },
+  { tag:'2B', hex:'#facc15', hinge:'{1, 6403, 12673}', ids:[1,6403,12673, 20290,24076,29512, 32753,38261,41963] },
+  { tag:'2C', hex:'#3b82f6', hinge:'{1, 18268, 31301}', ids:[1,6527,12868, 18268,24739,30821, 31301,37510,43897] },
+  { tag:'2D', hex:'#60a5fa', hinge:'{1, 18268, 31301}', ids:[1,6598,12797, 18268,24551,31009, 31301,37627,43780] }
+];
+
+function buildUniverse() {
+  const items = new Array(N_GRILLAS);
+  let idx = 0;
+  for (let r0=0;r0<6;r0++) for (let r1=0;r1<6;r1++) for (let r2=0;r2<6;r2++)
+    for (let c0=0;c0<6;c0++) for (let c1=0;c1<6;c1++) for (let c2=0;c2<6;c2++) {
+      const rb=[P3[r0],P3[r1],P3[r2]], cs=[P3[c0],P3[c1],P3[c2]];
+      const cells = new Uint8Array(9);
+      let k=0;
+      for (let B=0;B<3;B++) for (let S=0;S<3;S++) cells[k++] = (B*3+rb[B][S])*9 + (S*3+cs[S][B]);
+      cells.sort();
+      const kHi = (((cells[0]*81+cells[1])*81+cells[2])*81+cells[3]);
+      const kLo = ((((cells[4]*81+cells[5])*81+cells[6])*81+cells[7])*81+cells[8]);
+      items[idx++] = { kHi, kLo, cells, c6:[r0,r1,r2,c0,c1,c2] };
+    }
+  items.sort((a,b)=>(a.kHi-b.kHi)||(a.kLo-b.kLo));
+
+  for (let i=0;i<N_GRILLAS;i++) {
+    const it = items[i], baseC=i*9, base6=i*6;
+    let m0=0,m1=0,m2=0;
+    for (let k=0;k<9;k++) {
+      const cell = it.cells[k];
+      gCells[baseC+k] = cell;
+      if (cell<27) m0|=(1<<cell); else if (cell<54) m1|=(1<<(cell-27)); else m2|=(1<<(cell-54));
+    }
+    gMask0[i]=m0; gMask1[i]=m1; gMask2[i]=m2;
+    gRow1Col[i] = it.cells[0];
+    let c6idx=0;
+    for (let d=0;d<6;d++){ gCoords6[base6+d]=it.c6[d]; c6idx=c6idx*6+it.c6[d]; }
+    coord6ToId[c6idx]=i;
+  }
+
+  // Exact G1 disjoint neighbors (17,972)
+  const gm0=gMask0[0], gm1=gMask1[0], gm2=gMask2[0];
+  for (let i=0;i<N_GRILLAS;i++)
+    isNeighG1[i] = ((gMask0[i]&gm0)===0 && (gMask1[i]&gm1)===0 && (gMask2[i]&gm2)===0) ? 1 : 0;
+
+  // All 5,184 disjoint Familia 1 Models (exact match to familia01.csv!)
+  // Order them spirally from Model 0 (the G1 model!) outward in 3D so increasing the slider 1->5->27->5184
+  // builds clean parallel floors directly around M1!
+  const rawModels = [];
+  for (const r0 of [0,1]) for (let r1=0;r1<6;r1++) for (let r2=0;r2<6;r2++)
+    for (const c0 of [0,1]) for (let c1=0;c1<6;c1++) for (let c2=0;c2<6;c2++) {
+      const arr = new Int32Array(9);
+      let slot=0;
+      for (let a=0;a<3;a++) {
+        const pa=C3_IDX[a], rr0=MULT_S3[r0][pa], rr1=MULT_S3[r1][pa], rr2=MULT_S3[r2][pa];
+        for (let b=0;b<3;b++) {
+          const pb=C3_IDX[b], cc0=MULT_S3[c0][pb], cc1=MULT_S3[c1][pb], cc2=MULT_S3[c2][pb];
+          arr[slot++] = coord6ToId[(((((rr0*6+rr1)*6+rr2)*6+cc0)*6+cc1)*6+cc2)];
+        }
+      }
+      rawModels.push(arr);
+    }
+  // Assign 3D lattice coordinates (gx,gy,gz) in 18x16x18 sorted by distance from center (0,0,0),
+  // putting Model 0 (G1) at exact origin (0,0,0), models 1..4 as immediate floors above/below on Y-axis!
+  const gridSlots = [];
+  for (let gx=-8;gx<=9;gx++) for (let gy=-7;gy<=8;gy++) for (let gz=-8;gz<=9;gz++) {
+    // Prioritize stacking straight along Y first (gy = 0, +1, -1, +2, -2) for the first 5 models so Step 1 shows 5 crystal-clear parallel floors!
+    const isCentralColumn = (gx===0 && gz===0 && Math.abs(gy)<=2);
+    const key = isCentralColumn ? (Math.abs(gy)*10 + (gy<0?1:0)) : (1000 + gx*gx + gy*gy + gz*gz);
+    gridSlots.push({ gx, gy, gz, key });
+  }
+  gridSlots.sort((a,b)=>a.key-b.key);
+  for (let m=0;m<5184;m++) {
+    for (let s=0;s<9;s++) {
+      const id = rawModels[m][s];
+      f1Models[m*9+s] = id;
+      gToF1Model[id] = m;
+      gToF1Slot[id] = s;
+    }
+  }
+  return gridSlots;
+}
+
+// ============================================================================
+// 2. THREE CLEAN 3D LAYOUTS (PLACED SO MODEL 1 IS ALWAYS CENTER STAGE AT (0,0,0)!)
+// ============================================================================
+const posPlates = new Float32Array(N_GRILLAS * 3);
+const posGal    = new Float32Array(N_GRILLAS * 3);
+const posHex    = new Float32Array(N_GRILLAS * 3);
+const posCur    = new Float32Array(N_GRILLAS * 3);
+
+// Background point cloud buffers (only background stars)
+const bgCol  = new Float32Array(N_GRILLAS * 4);
+const bgSize = new Float32Array(N_GRILLAS);
+
+function computeLayouts(gridSlots) {
+  // Layout 0: 5,184 Parallel 3x3 Plates of Familia 1 — Model 0 at (0,0,0), Models 1..4 directly above/below!
+  const platePitchX = 4.6, platePitchY = 2.4, platePitchZ = 4.6, nodeStep = 1.15;
+  for (let i=0;i<N_GRILLAS;i++) {
+    const m = gToF1Model[i], slot = gToF1Slot[i];
+    const gs = gridSlots[m];
+    const sr = Math.floor(slot / 3) - 1; // -1, 0, +1 (rows of 3x3 plate -> Z)
+    const sc = (slot % 3) - 1;           // -1, 0, +1 (cols of 3x3 plate -> X)
+    posPlates[i*3]   = gs.gx * platePitchX + sc * nodeStep;
+    posPlates[i*3+1] = gs.gy * platePitchY;
+    posPlates[i*3+2] = gs.gz * platePitchZ + sr * nodeStep;
+  }
+
+  // Layout 1: Galaxy 216x216 (Bands macro x Stacks micro)
+  for (let i=0;i<N_GRILLAS;i++) {
+    const b = i*6;
+    posGal[i*3]   = (gCoords6[b]   - 2.5)*4.2 + (gCoords6[b+3] - 2.5)*0.45;
+    posGal[i*3+1] = (gCoords6[b+1] - 2.5)*4.2 + (gCoords6[b+4] - 2.5)*0.45;
+    posGal[i*3+2] = (gCoords6[b+2] - 2.5)*4.2 + (gCoords6[b+5] - 2.5)*0.45;
+  }
+}
+
+function updateHexLayout(t6) {
+  const ang6 = [];
+  for (let d=0;d<6;d++) {
+    const a = d*1.04719755 + t6*(0.22 + d*0.06);
+    const b = d*0.785398 + t6*(0.15 - d*0.04);
+    const r = (d<3)?5.2:2.1;
+    ang6.push([Math.cos(a)*Math.cos(b)*r, Math.sin(b)*r, Math.sin(a)*Math.cos(b)*r]);
+  }
+  const hx = new Float32Array(6), hy = new Float32Array(6);
+  for (let k=0;k<6;k++) { const th = HEX_POS[k]*Math.PI/3; hx[k]=Math.cos(th); hy[k]=Math.sin(th); }
+  for (let i=0;i<N_GRILLAS;i++) {
+    const o=i*6; let x=0,y=0,z=0;
+    for (let d=0;d<6;d++) {
+      const p=gCoords6[o+d], u=hx[p], v=hy[p], bv=ang6[d], bv2=ang6[(d+3)%6];
+      x += u*bv[0] + v*bv2[0]*0.38; y += u*bv[1] + v*bv2[1]*0.38; z += u*bv[2] + v*bv2[2]*0.38;
+    }
+    posHex[i*3]=x; posHex[i*3+1]=y; posHex[i*3+2]=z;
+  }
+}
+
+// ============================================================================
+// 3. STATE & GUIDED 4-STEP STORYTELLING
+// ============================================================================
+let layoutMode = 0;       // 0=Plates, 1=Galaxy, 2=Hexaract
+let bgMode = 'off';       // 'off' | 'faint' | 'neigh'
+let f1Count = 5;          // Start with 5 crystal-clear parallel RED 3x3 plates!
+const activeFam2 = new Set();
+const activeLevels = new Set(); // extra G1 levels (2..16)
+let showLabels = true;
+let autoRot = false;
+let inspectedModel = { label:'Familia 1 · M1 (|Stab|=648)', ids: LEVELS_16[0].ids };
+
+// Geometry buffers for SOLID FILLED PLATES (triangles!), CRISP LINES, and FOREGROUND BIG SPHERES!
+let triVerts = new Float32Array(0), triCols = new Float32Array(0), triCount = 0;
+let lineVerts = new Float32Array(0), lineCols = new Float32Array(0), lineCount = 0;
+let fgVerts = new Float32Array(0), fgCols = new Float32Array(0), fgSizes = new Float32Array(0), fgCount = 0;
+let labelItems = []; // { id0, text, hex, isHinge, isPivot }
+let dirtyGeom = true;
+
+function getExtraModels() {
+  const list = [];
+  for (const f2 of FAM2_SEEDS)
+    if (activeFam2.has(f2.tag))
+      list.push({ tag: f2.tag, ids0: f2.ids.map(g=>g-1), rgb: hexToRgb(f2.hex), hex: f2.hex, is3x3: true });
+  for (const lv of LEVELS_16)
+    if (activeLevels.has(lv.lvl))
+      list.push({ tag: 'N'+lv.lvl, ids0: lv.ids.map(g=>g-1), rgb: hexToRgb(lv.hex), hex: lv.hex, is3x3: (lv.lvl===1) });
+  return list;
+}
+
+function rebuildGeometry() {
+  const extras = getExtraModels();
+  // Count hits per Grilla to identify HINGE Grillas (shared by >= 2 active models!)
+  const hitCnt = new Uint16Array(N_GRILLAS);
+  const activeNodes = new Map(); // id0 -> { rgb, hex, isHinge }
+  const f1Rgb = [0.92, 0.25, 0.25];
+
+  const f1ShowNodes = Math.min(f1Count, 5184);
+  for (let m=0; m<f1ShowNodes; m++) {
+    const base = m*9;
+    for (let k=0; k<9; k++) {
+      const id = f1Models[base+k];
+      hitCnt[id]++;
+      if (m < 80) activeNodes.set(id, { rgb: COL9[gRow1Col[id]], hex: COL9_HEX[gRow1Col[id]] });
+    }
+  }
+  for (const md of extras) {
+    for (const id of md.ids0) {
+      hitCnt[id]++;
+      activeNodes.set(id, { rgb: COL9[gRow1Col[id]], hex: COL9_HEX[gRow1Col[id]] });
+    }
+  }
+
+  // 1. Background 46,656 point cloud
+  for (let i=0;i<N_GRILLAS;i++) {
+    const c4 = i*4;
+    if (hitCnt[i] > 0 && f1Count > 80) {
+      // When showing hundreds/all 5,184 plates, render their nodes in the GPU point cloud!
+      const c = (hitCnt[i] >= 2) ? [0.20,0.96,0.65] : f1Rgb;
+      bgCol[c4]=c[0]; bgCol[c4+1]=c[1]; bgCol[c4+2]=c[2]; bgCol[c4+3]=0.88;
+      bgSize[i] = 2.0;
+      continue;
+    }
+    if (bgMode === 'off') {
+      bgCol[c4+3] = 0.0; bgSize[i] = 0.0;
+    } else if (bgMode === 'neigh') {
+      if (isNeighG1[i]) {
+        bgCol[c4]=0.18; bgCol[c4+1]=0.86; bgCol[c4+2]=0.54; bgCol[c4+3]=0.38;
+        bgSize[i] = 1.45;
+      } else {
+        bgCol[c4+3] = 0.0; bgSize[i] = 0.0;
+      }
+    } else {
+      const c = COL9[gRow1Col[i]];
+      bgCol[c4]=c[0]; bgCol[c4+1]=c[1]; bgCol[c4+2]=c[2]; bgCol[c4+3]=0.14;
+      bgSize[i] = 1.05;
+    }
+  }
+
+  // 2. SOLID TRANSLUCENT PLATES (Triangles) + CRISP GRID EDGES (Lines)
+  const f1PlatesDrawn = Math.min(f1Count, 120); // crisp solid plates up to 120
+  const maxTris = (f1PlatesDrawn * 8 + extras.length * 8) * 3; // 4 quads = 8 tris per 3x3 plate!
+  const maxLineVerts = (f1PlatesDrawn * 12 + extras.length * 18) * 2;
+  triVerts = new Float32Array(maxTris * 3);
+  triCols  = new Float32Array(maxTris * 4);
+  lineVerts = new Float32Array(maxLineVerts * 3);
+  lineCols  = new Float32Array(maxLineVerts * 4);
+  let tv = 0, tc = 0, lv = 0, lc = 0;
+
+  function pushTri(a, b, c, rgb, alpha) {
+    for (const id of [a, b, c]) {
+      triVerts[tv++]=posCur[id*3]; triVerts[tv++]=posCur[id*3+1]; triVerts[tv++]=posCur[id*3+2];
+      triCols[tc++]=rgb[0]; triCols[tc++]=rgb[1]; triCols[tc++]=rgb[2]; triCols[tc++]=alpha;
+    }
+  }
+  function pushSeg(a, b, rgb, alpha) {
+    for (const id of [a, b]) {
+      lineVerts[lv++]=posCur[id*3]; lineVerts[lv++]=posCur[id*3+1]; lineVerts[lv++]=posCur[id*3+2];
+      lineCols[lc++]=rgb[0]; lineCols[lc++]=rgb[1]; lineCols[lc++]=rgb[2]; lineCols[lc++]=alpha;
+    }
+  }
+  const quads3x3 = [[0,1,4,3],[1,2,5,4],[3,4,7,6],[4,5,8,7]];
+  const edges3x3 = [[0,1],[1,2],[3,4],[4,5],[6,7],[7,8],[0,3],[3,6],[1,4],[4,7],[2,5],[5,8]];
+
+  // Familia 1 solid RED 3x3 plates!
+  const plateAlpha = f1PlatesDrawn <= 6 ? 0.30 : (f1PlatesDrawn <= 30 ? 0.17 : 0.08);
+  const edgeAlpha  = f1PlatesDrawn <= 6 ? 0.95 : (f1PlatesDrawn <= 30 ? 0.65 : 0.35);
+  for (let m=0; m<f1PlatesDrawn; m++) {
+    const base = m*9;
+    const rgb = (m === 0) ? [0.95, 0.25, 0.25] : [0.85, 0.22, 0.28];
+    for (const [a,b,c,d] of quads3x3) {
+      pushTri(f1Models[base+a], f1Models[base+b], f1Models[base+c], rgb, plateAlpha);
+      pushTri(f1Models[base+a], f1Models[base+c], f1Models[base+d], rgb, plateAlpha);
+    }
+    for (const [p,q] of edges3x3) pushSeg(f1Models[base+p], f1Models[base+q], rgb, edgeAlpha);
+  }
+
+  // Extra active models (Fam 2A..2D & Levels 1..16)
+  for (const md of extras) {
+    const ids = md.ids0;
+    const al = extras.length <= 4 ? 0.24 : 0.10;
+    for (const [a,b,c,d] of quads3x3) {
+      pushTri(ids[a], ids[b], ids[c], md.rgb, al);
+      pushTri(ids[a], ids[c], ids[d], md.rgb, al);
+    }
+    for (const [p,q] of edges3x3) pushSeg(ids[p], ids[q], md.rgb, 0.92);
+    // Star rays from Grilla 1 (ids[0]) to highlight pivot structure
+    for (let k=1; k<9; k++) pushSeg(ids[0], ids[k], md.rgb, 0.38);
+  }
+  triCount = tv / 3;
+  lineCount = lv / 3;
+
+  // 3. Foreground BIG Crisp Spheres + 2D Number Labels (only for active foreground models so screen stays super clean!)
+  const fgArr = [];
+  labelItems = [];
+  const maxLabels = (f1Count <= 5 && extras.length <= 4) ? 50 : 24;
+  for (const [id, info] of activeNodes.entries()) {
+    const isPivot = (id === 0);
+    const isHinge = (hitCnt[id] >= 2);
+    const col = isPivot ? [1,1,1,1] : (isHinge ? [0.22,0.98,0.62,1] : [info.rgb[0],info.rgb[1],info.rgb[2],1]);
+    const sz  = isPivot ? 16.0 : (isHinge ? 13.5 : (f1Count <= 5 ? 11.0 : 7.5));
+    fgArr.push({ id, col, sz });
+    // Label G1, all Hinges, and Model 1 (G1's Familia 1 model) + extras if not crowded
+    const inM1 = (gToF1Model[id] === 0);
+    if (isPivot || isHinge || (inM1 && f1Count <= 27) || (labelItems.length < maxLabels && extras.length > 0 && extras.length <= 2)) {
+      labelItems.push({ id0: id, text: 'G' + (id+1), hex: isPivot ? '#ffffff' : (isHinge ? '#22c55e' : info.hex), isHinge, isPivot });
+    }
+  }
+  fgCount = fgArr.length;
+  fgVerts = new Float32Array(fgCount * 3);
+  fgCols  = new Float32Array(fgCount * 4);
+  fgSizes = new Float32Array(fgCount);
+  for (let i=0;i<fgCount;i++) {
+    const it = fgArr[i];
+    fgVerts[i*3]=posCur[it.id*3]; fgVerts[i*3+1]=posCur[it.id*3+1]; fgVerts[i*3+2]=posCur[it.id*3+2];
+    fgCols[i*4]=it.col[0]; fgCols[i*4+1]=it.col[1]; fgCols[i*4+2]=it.col[2]; fgCols[i*4+3]=it.col[3];
+    fgSizes[i]=it.sz;
+  }
+  dirtyGeom = false;
+}
+
+// ============================================================================
+// 4. WEBGL2 RENDERER (SOLID TRIANGLES + CRISP LINES + SPHERE SPRITES)
+// ============================================================================
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl2', { antialias: true });
+const hud2d = document.getElementById('hud2d');
+const ctx2 = hud2d.getContext('2d');
+
+function mkProg(vs, fs) {
+  const c = (t, s) => { const sh=gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh); if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+  const p = gl.createProgram(); gl.attachShader(p,c(gl.VERTEX_SHADER,vs)); gl.attachShader(p,c(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(p); return p;
+}
+
+const progFlat = mkProg(`#version 300 es
+  in vec3 aPos; in vec4 aCol; uniform mat4 uMVP; out vec4 vCol;
+  void main(){ gl_Position = uMVP * vec4(aPos,1.0); vCol = aCol; }
+`, `#version 300 es
+  precision mediump float; in vec4 vCol; out vec4 outCol;
+  void main(){ outCol = vCol; }
+`);
+
+const progPts = mkProg(`#version 300 es
+  in vec3 aPos; in vec4 aCol; in float aSize;
+  uniform mat4 uMVP; uniform float uScale;
+  out vec4 vCol;
+  void main(){
+    vec4 clip = uMVP * vec4(aPos, 1.0);
+    gl_Position = clip;
+    float d = max(1.5, clip.w);
+    gl_PointSize = clamp(aSize * uScale / d, 1.4, 28.0);
+    vCol = aCol;
+  }
+`, `#version 300 es
+  precision mediump float; in vec4 vCol; out vec4 outCol;
+  void main(){
+    if (vCol.a <= 0.005) discard;
+    vec2 uv = gl_PointCoord * 2.0 - 1.0;
+    float r2 = dot(uv, uv);
+    if (r2 > 1.0) discard;
+    // Crisp 3D-shaded sphere look!
+    float z = sqrt(1.0 - r2);
+    float light = 0.55 + 0.55 * max(0.0, dot(normalize(vec3(uv, z)), normalize(vec3(-0.35,-0.4,0.85))));
+    float rim = smoothstep(0.88, 1.0, r2);
+    vec3 col = mix(vCol.rgb * light, vec3(1.0), rim * 0.35);
+    outCol = vec4(col, vCol.a);
+  }
+`);
+
+function makeVao(prog, specs) {
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const bufs = {};
+  for (const [name, size] of specs) {
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    const loc = gl.getAttribLocation(prog, name);
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+    bufs[name] = b;
+  }
+  return { vao, bufs };
+}
+const vBg   = makeVao(progPts,  [['aPos',3],['aCol',4],['aSize',1]]);
+const vFg   = makeVao(progPts,  [['aPos',3],['aCol',4],['aSize',1]]);
+const vTri  = makeVao(progFlat, [['aPos',3],['aCol',4]]);
+const vLine = makeVao(progFlat, [['aPos',3],['aCol',4]]);
+
+// ============================================================================
+// 5. CAMERA (ORBIT + WASD FREE FLIGHT + SMOOTH STEP PRESETS)
+// ============================================================================
+let navMode = 'orbit';
+let orbYaw = 0.55, orbPitch = 0.42, orbDist = 11.5;
+let orbTarget = [0, 0, 0];
+let camGoal = null;
+let flyPos = [0, 2, 11], flyYaw = 0, flyPitch = -0.15;
+const keys = {};
+
+function getCam() {
+  if (navMode === 'orbit') {
+    return {
+      pos: [
+        orbTarget[0] + orbDist * Math.cos(orbPitch) * Math.sin(orbYaw),
+        orbTarget[1] + orbDist * Math.sin(orbPitch),
+        orbTarget[2] + orbDist * Math.cos(orbPitch) * Math.cos(orbYaw)
+      ],
+      target: orbTarget
+    };
+  }
+  const fx = -Math.sin(flyYaw)*Math.cos(flyPitch), fy = Math.sin(flyPitch), fz = -Math.cos(flyYaw)*Math.cos(flyPitch);
+  return { pos: flyPos, target: [flyPos[0]+fx, flyPos[1]+fy, flyPos[2]+fz] };
+}
+function mat4Persp(fov, asp, n, f){ const t=1/Math.tan(fov/2), nf=1/(n-f); return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0]); }
+function mat4LookAt(e, c, u){
+  let zx=e[0]-c[0], zy=e[1]-c[1], zz=e[2]-c[2], l=Math.hypot(zx,zy,zz)||1; zx/=l;zy/=l;zz/=l;
+  let xx=u[1]*zz-u[2]*zy, xy=u[2]*zx-u[0]*zz, xz=u[0]*zy-u[1]*zx; l=Math.hypot(xx,xy,xz)||1; xx/=l;xy/=l;xz/=l;
+  let yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  return new Float32Array([xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0, -(xx*e[0]+xy*e[1]+xz*e[2]), -(yx*e[0]+yy*e[1]+yz*e[2]), -(zx*e[0]+zy*e[1]+zz*e[2]), 1]);
+}
+function mat4Mul(a,b){ const o=new Float32Array(16); for(let c=0;c<4;c++) for(let r=0;r<4;r++) o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3]; return o; }
+
+let dragBtn=-1, mx=0, my=0;
+canvas.addEventListener('contextmenu', e=>e.preventDefault());
+canvas.addEventListener('mousedown', e=>{ dragBtn=e.button; mx=e.clientX; my=e.clientY; camGoal=null; });
+window.addEventListener('mouseup', ()=>{ dragBtn=-1; });
+window.addEventListener('mousemove', e=>{
+  if (dragBtn < 0) return;
+  const dx=e.clientX-mx, dy=e.clientY-my; mx=e.clientX; my=e.clientY;
+  if (navMode === 'orbit') {
+    if (dragBtn === 0) { orbYaw -= dx*0.006; orbPitch = Math.max(-1.5, Math.min(1.5, orbPitch + dy*0.006)); }
+    else if (dragBtn === 2) { const sp=orbDist*0.0014; orbTarget[0]-=Math.cos(orbYaw)*dx*sp; orbTarget[2]+=Math.sin(orbYaw)*dx*sp; orbTarget[1]+=dy*sp; }
+  } else {
+    flyYaw -= dx*0.0045; flyPitch = Math.max(-1.48, Math.min(1.48, flyPitch - dy*0.0045));
+  }
+});
+canvas.addEventListener('wheel', e=>{
+  e.preventDefault(); camGoal=null;
+  if (navMode==='orbit') orbDist = Math.max(2.2, Math.min(130, orbDist*(e.deltaY>0?1.1:0.9)));
+  else { const d=e.deltaY>0?-1.5:1.5; flyPos[0]+=-Math.sin(flyYaw)*Math.cos(flyPitch)*d; flyPos[1]+=Math.sin(flyPitch)*d; flyPos[2]+=-Math.cos(flyYaw)*Math.cos(flyPitch)*d; }
+}, { passive: false });
+window.addEventListener('keydown', e=>{ keys[e.code]=true; });
+window.addEventListener('keyup', e=>{ keys[e.code]=false; });
+
+// ============================================================================
+// 6. UI, INSPECTOR & 4 GUIDED STEPS
+// ============================================================================
+function renderInspector() {
+  const bEl = document.getElementById('board9'); bEl.innerHTML = '';
+  const grid = new Uint8Array(81);
+  inspectedModel.ids.forEach((g1, d)=>{ const base=(g1-1)*9; for(let k=0;k<9;k++) grid[gCells[base+k]]=d+1; });
+  for (let i=0;i<81;i++) {
+    const r=Math.floor(i/9), c=i%9, v=grid[i];
+    const div = document.createElement('div');
+    div.className = 's9c' + ((c===2||c===5)?' br':'') + ((r===2||r===5)?' bb':'');
+    if (v>0) { div.textContent=v; div.style.background=COL9_HEX[v-1]+'38'; div.style.color=COL9_HEX[v-1]; }
+    bEl.appendChild(div);
+  }
+  document.getElementById('inspInfo').innerHTML =
+    `<strong>${inspectedModel.label}</strong><br>IDs (<code>g1..g9</code>):<br><code>${inspectedModel.ids.join('.')}</code>`;
+}
+
+const STORIES = {
+  1: '<strong>Paso 1 (Igual que tus 4 caras rojas del Teseracto 4&times;4):</strong> en 9&times;9, cada Modelo de <strong>Familia Uno (|Stab|=648)</strong> es una <strong>placa plana 3&times;3</strong> de 9 Grillas. Aqu&iacute; ves <strong>5 pisos paralelos disjuntos</strong> (el central contiene <code>G1</code> en blanco). Si subes el deslizador derecho de 5 hasta 5.184, llenan las 46.656 Grillas sin tocarse ni una sola vez.',
+  2: '<strong>Paso 2 (Grillas Bisagra en 9&times;9):</strong> dejamos solo <strong>M1 (ROJO)</strong> y encendemos <strong>2A (AMARILLO)</strong> y <strong>2C (AZUL)</strong> del Nivel 2 (|Stab|=162). Mira las esferas <strong>VERDE NE&Oacute;N</strong>: 2A se articula con M1 por la l&iacute;nea bisagra <code>{G1, G6403, G12673}</code> y 2C por <code>{G1, G18268, G31301}</code> — <em>exactamente la misma geometr&iacute;a del Teseracto 4&times;4 elevada a 3&times;3</em>.',
+  3: '<strong>Paso 3 (Tu Hipergrafo de los 16 Niveles en Grilla 1):</strong> los 16 representantes reales de <code>Primeros_Representantes.txt</code> (uno por cada nivel de estabilizador, de 648 hasta 1), todos naciendo en <strong>G1 (estrella blanca)</strong> con sus 16 colores distintivos y sus bisagras compartidas en verde.',
+  4: '<strong>Paso 4 (El Monstruo Completo de 46.656 Grillas):</strong> encendemos la nube completa en <strong>Galaxia 216&times;216</strong> (o solo las <strong>17.972 vecinas disjuntas</strong> de G1). Usa la rueda para meterte adentro o pulsa <strong>Vuelo Libre (WASD)</strong>.'
+};
+
+function applyStep(n) {
+  [1,2,3,4].forEach(k => document.getElementById('step'+k).classList.toggle('active', k===n));
+  document.getElementById('storyBox').innerHTML = STORIES[n];
+  activeFam2.clear(); activeLevels.clear();
+  if (n === 1) {
+    layoutMode = 0; bgMode = 'off'; f1Count = 5;
+    camGoal = { target:[0,0,0], dist: 11.5, yaw: 0.55, pitch: 0.42 };
+    inspectedModel = { label:'Familia 1 · M1 (|Stab|=648)', ids: LEVELS_16[0].ids };
+  } else if (n === 2) {
+    layoutMode = 0; bgMode = 'off'; f1Count = 1;
+    activeFam2.add('2A'); activeFam2.add('2C');
+    camGoal = { target:[0,0,0], dist: 18.0, yaw: 0.65, pitch: 0.45 };
+    inspectedModel = { label:'Nivel 2 (2A) · Bisagra {1,6403,12673}', ids: FAM2_SEEDS[0].ids };
+  } else if (n === 3) {
+    layoutMode = 0; bgMode = 'off'; f1Count = 1;
+    for (let k=2;k<=16;k++) activeLevels.add(k);
+    camGoal = { target:[0,0,0], dist: 28.0, yaw: 0.72, pitch: 0.40 };
+    inspectedModel = { label:'Hipergrafo 16 Niveles en G1', ids: LEVELS_16[0].ids };
+  } else if (n === 4) {
+    layoutMode = 1; bgMode = 'neigh'; f1Count = 1;
+    activeFam2.add('2A');
+    camGoal = { target:[0,0,0], dist: 38.0, yaw: 0.58, pitch: 0.38 };
+    inspectedModel = { label:'G1 + 17.972 Vecinas Disjuntas', ids: LEVELS_16[0].ids };
+  }
+  syncAllButtons();
+  renderInspector();
+  dirtyGeom = true;
+}
+
+const lvlBtns = {};
+function syncAllButtons() {
+  document.getElementById('slF1').value = f1Count;
+  document.getElementById('valF1').textContent = f1Count.toLocaleString('es-ES') + ' / 5.184';
+  [1,5,27,216,5184].forEach(n => document.getElementById('f1_'+n).classList.toggle('active', f1Count===n));
+  FAM2_SEEDS.forEach(f => document.getElementById('b'+f.tag).classList.toggle('active', activeFam2.has(f.tag)));
+  document.getElementById('bgOff').classList.toggle('active', bgMode==='off');
+  document.getElementById('bgFaint').classList.toggle('active', bgMode==='faint');
+  document.getElementById('bgNeigh').classList.toggle('active', bgMode==='neigh');
+  document.getElementById('layPlates').classList.toggle('active', layoutMode===0);
+  document.getElementById('layGal').classList.toggle('active', layoutMode===1);
+  document.getElementById('layHex').classList.toggle('active', layoutMode===2);
+  LEVELS_16.forEach(lv => { if (lvlBtns[lv.lvl]) lvlBtns[lv.lvl].classList.toggle('active', activeLevels.has(lv.lvl) || (lv.lvl===1 && f1Count>0)); });
+  document.getElementById('lvlPill').textContent = (activeLevels.size + (f1Count>0?1:0)) + '/16';
+}
+
+function wireUI() {
+  [1,2,3,4].forEach(n => { document.getElementById('step'+n).onclick = () => applyStep(n); });
+  const bOrb=document.getElementById('navOrbit'), bFly=document.getElementById('navFly');
+  bOrb.onclick = ()=>{ navMode='orbit'; bOrb.classList.add('active'); bFly.classList.remove('active'); };
+  bFly.onclick = ()=>{
+    if (navMode==='orbit') {
+      const c=getCam(); flyPos=[...c.pos];
+      const dx=c.target[0]-c.pos[0], dy=c.target[1]-c.pos[1], dz=c.target[2]-c.pos[2];
+      flyYaw=Math.atan2(-dx,-dz); flyPitch=Math.atan2(dy,Math.hypot(dx,dz));
+    }
+    navMode='fly'; bFly.classList.add('active'); bOrb.classList.remove('active');
+  };
+  document.getElementById('btnLabels').onclick = e => { showLabels=!showLabels; e.target.classList.toggle('active', showLabels); };
+  document.getElementById('btnAutoRot').onclick = e => { autoRot=!autoRot; e.target.classList.toggle('active', autoRot); };
+
+  const setF1 = n => { f1Count=n; syncAllButtons(); dirtyGeom=true; };
+  document.getElementById('slF1').oninput = e => setF1(parseInt(e.target.value));
+  [1,5,27,216,5184].forEach(n => { document.getElementById('f1_'+n).onclick = () => setF1(n); });
+
+  FAM2_SEEDS.forEach(f => {
+    document.getElementById('b'+f.tag).onclick = () => {
+      if (activeFam2.has(f.tag)) activeFam2.delete(f.tag);
+      else { activeFam2.add(f.tag); inspectedModel = { label:`Nivel 2 (${f.tag}) · Bisagra ${f.hinge}`, ids:f.ids }; renderInspector(); }
+      syncAllButtons(); dirtyGeom=true;
+    };
+  });
+  document.getElementById('b2Clear').onclick = () => { activeFam2.clear(); syncAllButtons(); dirtyGeom=true; };
+
+  document.getElementById('bgOff').onclick   = () => { bgMode='off';   syncAllButtons(); dirtyGeom=true; };
+  document.getElementById('bgFaint').onclick = () => { bgMode='faint'; syncAllButtons(); dirtyGeom=true; };
+  document.getElementById('bgNeigh').onclick = () => { bgMode='neigh'; syncAllButtons(); dirtyGeom=true; };
+
+  document.getElementById('layPlates').onclick = () => { layoutMode=0; syncAllButtons(); dirtyGeom=true; };
+  document.getElementById('layGal').onclick    = () => { layoutMode=1; syncAllButtons(); dirtyGeom=true; };
+  document.getElementById('layHex').onclick    = () => { layoutMode=2; syncAllButtons(); dirtyGeom=true; };
+
+  const lg = document.getElementById('lvlGrid');
+  LEVELS_16.forEach(lv => {
+    const b = document.createElement('button');
+    b.className = 'lvl-btn'; b.style.borderLeftColor = lv.hex;
+    b.innerHTML = `N${lv.lvl} (${lv.stab})<small>c1=${lv.c1}${lv.aq?' Aq':''}</small>`;
+    b.onclick = () => {
+      if (lv.lvl === 1) { f1Count = f1Count > 0 ? 0 : 1; }
+      else {
+        if (activeLevels.has(lv.lvl)) activeLevels.delete(lv.lvl);
+        else { activeLevels.add(lv.lvl); inspectedModel = { label:`Nivel ${lv.lvl} · |Stab|=${lv.stab}`, ids:lv.ids }; renderInspector(); }
+      }
+      syncAllButtons(); dirtyGeom=true;
+    };
+    lvlBtns[lv.lvl] = b; lg.appendChild(b);
+  });
+  document.getElementById('lvlAll').onclick  = () => { f1Count=Math.max(1,f1Count); for(let k=2;k<=16;k++) activeLevels.add(k); syncAllButtons(); dirtyGeom=true; };
+  document.getElementById('lvlAq').onclick   = () => { f1Count=1; activeLevels.clear(); activeLevels.add(4); activeLevels.add(11); syncAllButtons(); dirtyGeom=true; };
+  document.getElementById('lvlNone').onclick = () => { activeLevels.clear(); activeFam2.clear(); syncAllButtons(); dirtyGeom=true; };
+}
+
+// ============================================================================
+// 7. MAIN LOOP (WEBGL2 + CRISP 2D NUMBER BADGES)
+// ============================================================================
+let lastT = performance.now(), t6 = 0, fpsF = 0, fpsT = performance.now();
+
+function init() {
+  const gridSlots = buildUniverse();
+  computeLayouts(gridSlots);
+  updateHexLayout(0);
+  posCur.set(posPlates);
+  wireUI();
+  applyStep(1);
+  requestAnimationFrame(loop);
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT)/1000); lastT = now;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.floor(window.innerWidth * dpr), H = Math.floor(window.innerHeight * dpr);
+  if (canvas.width !== W || canvas.height !== H) {
+    canvas.width = W; canvas.height = H; gl.viewport(0, 0, W, H);
+    hud2d.width = window.innerWidth; hud2d.height = window.innerHeight;
+  }
+
+  // Flight / auto-rotate / smooth goal
+  if (navMode === 'fly') {
+    const sp = (keys['ShiftLeft']||keys['ShiftRight']?18:7)*dt;
+    const fx=-Math.sin(flyYaw)*Math.cos(flyPitch), fy=Math.sin(flyPitch), fz=-Math.cos(flyYaw)*Math.cos(flyPitch);
+    const rx=Math.cos(flyYaw), rz=-Math.sin(flyYaw);
+    if (keys['KeyW']||keys['ArrowUp'])    { flyPos[0]+=fx*sp; flyPos[1]+=fy*sp; flyPos[2]+=fz*sp; }
+    if (keys['KeyS']||keys['ArrowDown'])  { flyPos[0]-=fx*sp; flyPos[1]-=fy*sp; flyPos[2]-=fz*sp; }
+    if (keys['KeyD']||keys['ArrowRight']) { flyPos[0]+=rx*sp; flyPos[2]+=rz*sp; }
+    if (keys['KeyA']||keys['ArrowLeft'])  { flyPos[0]-=rx*sp; flyPos[2]-=rz*sp; }
+    if (keys['KeyE']||keys['Space'])      { flyPos[1]+=sp; }
+    if (keys['KeyQ'])                     { flyPos[1]-=sp; }
+  } else if (autoRot) {
+    orbYaw += dt * 0.35;
+  }
+  if (camGoal && navMode === 'orbit') {
+    const k = Math.min(1, dt * 5.0);
+    for (let j=0;j<3;j++) orbTarget[j] += (camGoal.target[j]-orbTarget[j])*k;
+    orbDist += (camGoal.dist - orbDist)*k;
+    orbYaw += (camGoal.yaw - orbYaw)*k;
+    orbPitch += (camGoal.pitch - orbPitch)*k;
+    if (Math.abs(orbDist - camGoal.dist) < 0.08 && Math.abs(orbYaw - camGoal.yaw) < 0.01) camGoal = null;
+  }
+
+  // Morph positions
+  if (layoutMode === 2) { t6 += dt*0.45; updateHexLayout(t6); }
+  const tgt = layoutMode===0 ? posPlates : (layoutMode===1 ? posGal : posHex);
+  const lk = Math.min(1, dt * 7.0);
+  let moved = false;
+  for (let i=0;i<N_GRILLAS*3;i++) {
+    const d = tgt[i] - posCur[i];
+    if (Math.abs(d) > 0.002) { posCur[i] += d*lk; moved = true; }
+    else if (d !== 0) { posCur[i] = tgt[i]; moved = true; }
+  }
+  if (moved || dirtyGeom) {
+    rebuildGeometry();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vBg.bufs.aPos);   gl.bufferData(gl.ARRAY_BUFFER, posCur, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vBg.bufs.aCol);   gl.bufferData(gl.ARRAY_BUFFER, bgCol, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vBg.bufs.aSize);  gl.bufferData(gl.ARRAY_BUFFER, bgSize, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vTri.bufs.aPos);  gl.bufferData(gl.ARRAY_BUFFER, triVerts, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vTri.bufs.aCol);  gl.bufferData(gl.ARRAY_BUFFER, triCols, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vLine.bufs.aPos); gl.bufferData(gl.ARRAY_BUFFER, lineVerts, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vLine.bufs.aCol); gl.bufferData(gl.ARRAY_BUFFER, lineCols, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vFg.bufs.aPos);   gl.bufferData(gl.ARRAY_BUFFER, fgVerts, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vFg.bufs.aCol);   gl.bufferData(gl.ARRAY_BUFFER, fgCols, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vFg.bufs.aSize);  gl.bufferData(gl.ARRAY_BUFFER, fgSizes, gl.DYNAMIC_DRAW);
+  }
+
+  // WebGL2 Render (normal alpha blending for crisp readable plates + spheres!)
+  gl.clearColor(0.027, 0.043, 0.082, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+  const cam = getCam();
+  const proj = mat4Persp(0.88, W/Math.max(1,H), 0.1, 260.0);
+  const view = mat4LookAt(cam.pos, cam.target, [0,1,0]);
+  const mvp = mat4Mul(proj, view);
+
+  // 1. Background 46,656 cloud (if enabled)
+  gl.disable(gl.DEPTH_TEST);
+  if (bgMode !== 'off' || f1Count > 80) {
+    gl.useProgram(progPts);
+    gl.uniformMatrix4fv(gl.getUniformLocation(progPts,'uMVP'), false, mvp);
+    gl.uniform1f(gl.getUniformLocation(progPts,'uScale'), 42.0 * dpr);
+    gl.bindVertexArray(vBg.vao);
+    gl.drawArrays(gl.POINTS, 0, N_GRILLAS);
+  }
+
+  // 2. Solid Translucent 3x3 Plates (Triangles)
+  if (triCount > 0) {
+    gl.useProgram(progFlat);
+    gl.uniformMatrix4fv(gl.getUniformLocation(progFlat,'uMVP'), false, mvp);
+    gl.bindVertexArray(vTri.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, triCount);
+  }
+
+  // 3. Crisp 3x3 Grid & Model Edges (Lines)
+  if (lineCount > 0) {
+    gl.useProgram(progFlat);
+    gl.uniformMatrix4fv(gl.getUniformLocation(progFlat,'uMVP'), false, mvp);
+    gl.bindVertexArray(vLine.vao);
+    gl.drawArrays(gl.LINES, 0, lineCount);
+  }
+
+  // 4. Foreground 3D-shaded Big Spheres
+  if (fgCount > 0) {
+    gl.useProgram(progPts);
+    gl.uniformMatrix4fv(gl.getUniformLocation(progPts,'uMVP'), false, mvp);
+    gl.uniform1f(gl.getUniformLocation(progPts,'uScale'), 22.0 * dpr);
+    gl.bindVertexArray(vFg.vao);
+    gl.drawArrays(gl.POINTS, 0, fgCount);
+  }
+
+  // 5. Crisp 2D Official Number Badges (G1, G6403, ...) right next to foreground spheres!
+  ctx2.clearRect(0, 0, hud2d.width, hud2d.height);
+  if (showLabels && labelItems.length > 0) {
+    ctx2.font = 'bold 10.5px Consolas, monospace';
+    ctx2.textBaseline = 'middle';
+    const vw = hud2d.width, vh = hud2d.height;
+    for (const lb of labelItems) {
+      const x = posCur[lb.id0*3], y = posCur[lb.id0*3+1], z = posCur[lb.id0*3+2];
+      const cx = mvp[0]*x + mvp[4]*y + mvp[8]*z + mvp[12];
+      const cy = mvp[1]*x + mvp[5]*y + mvp[9]*z + mvp[13];
+      const cw = mvp[3]*x + mvp[7]*y + mvp[11]*z + mvp[15];
+      if (cw <= 0.2) continue;
+      const sx = (cx / cw * 0.5 + 0.5) * vw;
+      const sy = (-cy / cw * 0.5 + 0.5) * vh;
+      if (sx < 10 || sx > vw - 350 || sy < 90 || sy > vh - 40) continue;
+      const tw = ctx2.measureText(lb.text).width + 8;
+      ctx2.fillStyle = lb.isPivot ? '#ffffff' : (lb.isHinge ? '#16a34a' : 'rgba(11,18,34,0.88)');
+      ctx2.fillRect(sx + 8, sy - 8, tw, 15);
+      ctx2.strokeStyle = lb.isPivot ? '#f59e0b' : (lb.isHinge ? '#bbf7d0' : lb.hex);
+      ctx2.lineWidth = lb.isPivot || lb.isHinge ? 1.5 : 1.0;
+      ctx2.strokeRect(sx + 8, sy - 8, tw, 15);
+      ctx2.fillStyle = lb.isPivot ? '#09111f' : '#ffffff';
+      ctx2.fillText(lb.text, sx + 12, sy - 0.5);
+    }
+  }
+
+  fpsF++;
+  if (now - fpsT >= 600) {
+    document.getElementById('fpsTag').textContent = `FPS: ${Math.round(fpsF*1000/(now-fpsT))} · ${f1Count.toLocaleString('es-ES')} placas Fam.1 · ${fgCount} nodos activos`;
+    fpsF = 0; fpsT = now;
+  }
+  requestAnimationFrame(loop);
+}
+
+setTimeout(init, 20);
+</script>
+</body>
+</html>

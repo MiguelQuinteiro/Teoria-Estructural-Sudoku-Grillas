@@ -1,0 +1,41 @@
+{
+  "title": "Teoría Estructural del Sudoku mediante Grillas: del Shidoku 4×4 a la Frontera Espectral 16×16 (Monografía v2.0.4, Notas Técnicas, Visualizadores 3D y Código Auditable)",
+  "upload_type": "publication",
+  "publication_type": "book",
+  "description": "<p>Síntesis unificada de 15 años de investigación estructural independiente sobre el Sudoku de orden general N = b² (4×4, 9×9, 16×16 y 25×25), formulada sobre el cristal de Grillas (plantillas de un dígito) T_b ≅ (S_b)^(2b). Desarrollada en colaboración Humano–IA (Miguel Ángel Quinteiro Fernández, Miguel Ángel Quinteiro Piñero, Nexus-Prime, Google Antigravity y auditoría adversarial independiente de Minerva/ChatGPT).</p><ul><li><strong>Monografía Unificada (v2.0.4, 34 págs.):</strong> 11 capítulos cubriendo 4×4 (politopo + Farkas + GNN 0 errores), 9×9 (46.656 Grillas, Célula Unitaria 5.184, 16 niveles exactos sin redondeo, 161 órbitas de Anti-Grillas A₁₈, A₂₇, GNN-Anti v2), Fórmula Positiva Dual en uint128 (S(3) exacto en 8,17 s), Puente Algebraico y Frontera Espectral 16×16.</li><li><strong>4 Notas Técnicas Formales (ES/EN):</strong> Invariancia de Escala v2.1, Fórmula Positiva Dual v3.1 (ES &amp; EN), Puente Algebraico v1.1 y Frontera Espectral Hecke 16×16 v1.2 (198 órbitas de R₁₆, pletismo s₄[s₄], H₄ ≅ ℂ²³ ⊕ M₂(ℂ)⁵, Gershgorin 3.114× de rango Tucker completo y expansión exacta de subgrafos en K₄,₄ grado ≤ 2 = 5,962800240 × 10⁹⁸).</li><li><strong>Paquete Reproducible (CODIGO_AUDITORIA/):</strong> programas autocontenidos en C++17 y Python + catálogo de 198 órbitas + sumas SHA-256.</li><li><strong>Visualizadores Web Interactivos:</strong> Teseracto 4×4 (24 caras = 12 Modelos + 12 agujeros), Explorador 3D WebGL2 de 46.656 Grillas y Curvas Espectrales.</li></ul>",
+  "creators": [
+    {
+      "name": "Quinteiro Fernández, Miguel Ángel",
+      "affiliation": "Investigación Independiente — Proyecto Estructural del Sudoku"
+    },
+    {
+      "name": "Quinteiro Piñero, Miguel Ángel",
+      "affiliation": "Investigación Independiente — Proyecto Estructural del Sudoku"
+    }
+  ],
+  "contributors": [
+    {
+      "name": "Nexus-Prime & Google Antigravity (AI Research Systems)",
+      "type": "Researcher"
+    },
+    {
+      "name": "Minerva / ChatGPT (Independent Adversarial Audit)",
+      "type": "DataCurator"
+    }
+  ],
+  "keywords": [
+    "Sudoku",
+    "Combinatorics",
+    "Group Theory",
+    "Hecke Algebra",
+    "Plethysm",
+    "Symmetric Group Representations",
+    "Latin Squares",
+    "Positive Dual Formula",
+    "Graph Neural Networks",
+    "Euler Characteristic"
+  ],
+  "license": "cc-by-4.0",
+  "language": "spa",
+  "version": "2.0.4"
+}
