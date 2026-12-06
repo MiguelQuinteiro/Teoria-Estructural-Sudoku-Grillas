@@ -1,9 +1,15 @@
 # Teoría Estructural del Sudoku mediante Grillas ($4\times 4$, $9\times 9$, $16\times 16$ y $25\times 25$)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24898474.svg)](https://doi.org/10.5281/zenodo.24898474)
+[![Portal Interactivo](https://img.shields.io/badge/Portal_Web_3D%2F4D-GitHub_Pages-38bdf8)](https://miguelquinteiro.github.io/Teoria-Estructural-Sudoku-Grillas/)
+[![YouTube](https://img.shields.io/badge/Video_Divulgativo-YouTube_6_min-ef4444)](https://youtu.be/GNo_ex2OfgI)
+
 **15 años de investigación independiente** (colaboración Humano–IA) sobre la arquitectura algebraica, geométrica, combinatoria y espectral del Sudoku formulada sobre el cristal de **Grillas** $\mathcal{T}_b \cong (S_b)^{2b}$.
 
 - **Autores:** Miguel Ángel Quinteiro Fernández · Miguel Ángel Quinteiro Piñero
 - **Colaboración IA:** *Nexus-Prime* · *Google Antigravity* · *Minerva (ChatGPT — Auditoría Adversarial Independiente)*
+- **DOI oficial (Zenodo / CERN):** https://doi.org/10.5281/zenodo.24898474 *(todas las versiones: https://doi.org/10.5281/zenodo.24898473)*
+- **Portal Web Interactivo (3D/4D + PDFs):** https://miguelquinteiro.github.io/Teoria-Estructural-Sudoku-Grillas/
 - **Video divulgativo (YouTube, 6 min):** https://youtu.be/GNo_ex2OfgI
 - **Versión consolidada:** `v2.0.4` (diciembre de 2026)
 
