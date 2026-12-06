@@ -4,6 +4,7 @@
 [![Portal Interactivo](https://img.shields.io/badge/Portal_Web_3D%2F4D-GitHub_Pages-38bdf8)](https://miguelquinteiro.github.io/Teoria-Estructural-Sudoku-Grillas/)
 [![YouTube](https://img.shields.io/badge/Video_Divulgativo-YouTube_6_min-ef4444)](https://youtu.be/GNo_ex2OfgI)
 [![Cafecito](https://img.shields.io/badge/Apoyar_Investigaci%C3%B3n-Cafecito_AR-f5b942)](https://cafecito.app/miguelquinteiro)
+[![Ko-fi](https://img.shields.io/badge/Support_Research-Ko--fi_%2F_PayPal-38bdf8)](https://ko-fi.com/miguelquinteiro)
 
 **15 años de investigación independiente** (colaboración Humano–IA) sobre la arquitectura algebraica, geométrica, combinatoria y espectral del Sudoku formulada sobre el cristal de **Grillas** $\mathcal{T}_b \cong (S_b)^{2b}$.
 
@@ -12,7 +13,7 @@
 - **DOI oficial (Zenodo / CERN):** https://doi.org/10.5281/zenodo.24898474 *(todas las versiones: https://doi.org/10.5281/zenodo.24898473)*
 - **Portal Web Interactivo (3D/4D + PDFs):** https://miguelquinteiro.github.io/Teoria-Estructural-Sudoku-Grillas/
 - **Video divulgativo (YouTube, 6 min):** https://youtu.be/GNo_ex2OfgI
-- **Apoyar la investigación (Cafecito / Mercado Pago):** https://cafecito.app/miguelquinteiro
+- **Apoyar la investigación:** 🇦🇷 [Cafecito (Mercado Pago AR)](https://cafecito.app/miguelquinteiro) · 🌍 [Ko-fi (PayPal USD)](https://ko-fi.com/miguelquinteiro)
 - **Versión consolidada:** `v2.0.4` (diciembre de 2026)
 
 ---
