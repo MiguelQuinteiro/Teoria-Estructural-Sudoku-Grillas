@@ -58,9 +58,11 @@
 
 ## Reproducibilidad y Auditoría (`CODIGO_AUDITORIA/`)
 
-Verifica las sumas `SHA-256` en `CODIGO_AUDITORIA/SHA256SUMS.txt` y ejecuta:
+Desde la raíz del repositorio, verifica las sumas SHA-256 y ejecuta las auditorías:
 
 ```bash
+(cd CODIGO_AUDITORIA && sha256sum -c SHA256SUMS.txt)
+
 # 1. Escalera exacta K1..K9 = S(3) en ~8 s (C++17)
 g++ -O3 -std=c++17 CODIGO_AUDITORIA/mat04_v3_uint128_exact.cpp -o mat04_exact && ./mat04_exact
 
@@ -68,8 +70,13 @@ g++ -O3 -std=c++17 CODIGO_AUDITORIA/mat04_v3_uint128_exact.cpp -o mat04_exact &&
 python CODIGO_AUDITORIA/auditoria_puente_mis001_003.py
 
 # 3. Álgebra de Hecke H4 exacta (43^3 constantes) + auditoría espectral 16x16 (ESP-01..05)
-g++ -O3 -std=c++17 CODIGO_AUDITORIA/hecke_exact_16x16.cpp -o hecke16 && ./hecke16
-python CODIGO_AUDITORIA/auditoria_espectral_16x16.py
+mkdir -p build/auditoria
+g++ -O3 -std=c++17 CODIGO_AUDITORIA/hecke_exact_16x16.cpp -o build/auditoria/hecke16
+build/auditoria/hecke16 build/auditoria/hecke_16x16_exact_data.json
+python CODIGO_AUDITORIA/auditoria_espectral_16x16.py \
+  --data build/auditoria/hecke_16x16_exact_data.json \
+  --export-csv build/auditoria/catalogo_198_orbitas_R16.csv
+cmp CODIGO_AUDITORIA/catalogo_198_orbitas_R16.csv build/auditoria/catalogo_198_orbitas_R16.csv
 ```
 
 ---

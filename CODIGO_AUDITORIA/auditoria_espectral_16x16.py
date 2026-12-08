@@ -358,7 +358,7 @@ def run_esp02(export_csv_path=None):
     orbit_rows.sort(key=lambda r: (-r[0], r[4], r[7]))
 
     if export_csv_path:
-        with open(export_csv_path, "w", encoding="utf-8") as cf:
+        with open(export_csv_path, "w", encoding="utf-8", newline="\n") as cf:
             cf.write("orbit_id,R_16,R_tilde,vec_orbits_merged,num_valid_vecs,orbit_size_nnz,stabilizer_order_S4xS16,mass_R16,canonical_rep_vec_24\n")
             for idx, (R_val, rt, n_vo, n_v, osz, stab, mass, rep) in enumerate(orbit_rows, 1):
                 rep_str = " ".join(str(x) for x in rep)

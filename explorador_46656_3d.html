@@ -507,10 +507,14 @@ function rebuildGeometry() {
 
   // 2. SOLID TRANSLUCENT PLATES (Triangles) + CRISP GRID EDGES (Lines)
   const f1PlatesDrawn = Math.min(f1Count, 120); // crisp solid plates up to 120
-  const maxTris = (f1PlatesDrawn * 8 + extras.length * 8) * 3; // 4 quads = 8 tris per 3x3 plate!
-  const maxLineVerts = (f1PlatesDrawn * 12 + extras.length * 18) * 2;
-  triVerts = new Float32Array(maxTris * 3);
-  triCols  = new Float32Array(maxTris * 4);
+  const quads3x3 = [[0,1,4,3],[1,2,5,4],[3,4,7,6],[4,5,8,7]];
+  const edges3x3 = [[0,1],[1,2],[3,4],[4,5],[6,7],[7,8],[0,3],[3,6],[1,4],[4,7],[2,5],[5,8]];
+  const plateCount = f1PlatesDrawn + extras.length;
+  const rayCount = extras.reduce((total, model) => total + Math.max(0, model.ids0.length - 1), 0);
+  const maxTriVerts = plateCount * quads3x3.length * 6; // 2 triangles, 3 vertices each
+  const maxLineVerts = (plateCount * edges3x3.length + rayCount) * 2;
+  triVerts = new Float32Array(maxTriVerts * 3);
+  triCols  = new Float32Array(maxTriVerts * 4);
   lineVerts = new Float32Array(maxLineVerts * 3);
   lineCols  = new Float32Array(maxLineVerts * 4);
   let tv = 0, tc = 0, lv = 0, lc = 0;
@@ -527,9 +531,6 @@ function rebuildGeometry() {
       lineCols[lc++]=rgb[0]; lineCols[lc++]=rgb[1]; lineCols[lc++]=rgb[2]; lineCols[lc++]=alpha;
     }
   }
-  const quads3x3 = [[0,1,4,3],[1,2,5,4],[3,4,7,6],[4,5,8,7]];
-  const edges3x3 = [[0,1],[1,2],[3,4],[4,5],[6,7],[7,8],[0,3],[3,6],[1,4],[4,7],[2,5],[5,8]];
-
   // Familia 1 solid RED 3x3 plates!
   const plateAlpha = f1PlatesDrawn <= 6 ? 0.30 : (f1PlatesDrawn <= 30 ? 0.17 : 0.08);
   const edgeAlpha  = f1PlatesDrawn <= 6 ? 0.95 : (f1PlatesDrawn <= 30 ? 0.65 : 0.35);
@@ -553,7 +554,7 @@ function rebuildGeometry() {
     }
     for (const [p,q] of edges3x3) pushSeg(ids[p], ids[q], md.rgb, 0.92);
     // Star rays from Grilla 1 (ids[0]) to highlight pivot structure
-    for (let k=1; k<9; k++) pushSeg(ids[0], ids[k], md.rgb, 0.38);
+    for (let k=1; k<ids.length; k++) pushSeg(ids[0], ids[k], md.rgb, 0.38);
   }
   triCount = tv / 3;
   lineCount = lv / 3;

@@ -1,0 +1,6 @@
+# Las sumas de auditoría se calculan sobre archivos con saltos LF.
+/CODIGO_AUDITORIA/*.cpp text eol=lf
+/CODIGO_AUDITORIA/*.py text eol=lf
+/CODIGO_AUDITORIA/*.csv text eol=lf
+/CODIGO_AUDITORIA/*.json text eol=lf
+/CODIGO_AUDITORIA/SHA256SUMS.txt text eol=lf

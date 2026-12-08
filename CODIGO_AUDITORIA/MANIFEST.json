@@ -48,8 +48,8 @@
     },
     {
       "file": "auditoria_espectral_16x16.py",
-      "bytes": 37464,
-      "sha256": "DDB39DA74B3C2B79A6BAAEF641F81D144E7F6BC274BD1A3AA65F857D240A9868",
+      "bytes": 37478,
+      "sha256": "5177168DDE73E9DB595B82988C804C8910D6C01526CA78710806965E22C39494",
       "document": "Frontera_Espectral_Hecke_Sudoku_16x16.pdf (v1.2)",
       "run": "python3 auditoria_espectral_16x16.py --data hecke_16x16_exact_data.json --export-csv catalogo_198_orbitas_R16.csv",
       "dependencies": "Python 3 + NumPy",
@@ -57,8 +57,8 @@
     },
     {
       "file": "catalogo_198_orbitas_R16.csv",
-      "bytes": 19159,
-      "sha256": "1A90E891C15D40D060D445889DFB2C13A660058C4ECECA92BB388982F2026A8E",
+      "bytes": 18960,
+      "sha256": "9A2B0D277F86615BE6EC3046E78E42EF403E6A581D7A1C90E3151A067E420F37",
       "document": "Frontera_Espectral_Hecke_Sudoku_16x16.pdf (v1.2)",
       "expected": "198 filas (sum vec_orbits=201, sum valid_vecs=38550, sum orbit_size_nnz=3345914990042625, sum mass_R16=80306439693480000)"
     }
