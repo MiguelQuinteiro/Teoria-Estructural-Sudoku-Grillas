@@ -3,6 +3,8 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24898474.svg)](https://doi.org/10.5281/zenodo.24898474)
 [![Portal Interactivo](https://img.shields.io/badge/Portal_Web_3D%2F4D-GitHub_Pages-38bdf8)](https://miguelquinteiro.github.io/Teoria-Estructural-Sudoku-Grillas/)
 [![YouTube](https://img.shields.io/badge/Video_Divulgativo-YouTube_6_min-ef4444)](https://youtu.be/GNo_ex2OfgI)
+[![Flickr](https://img.shields.io/badge/Galer%C3%ADa_Arte_Matem%C3%A1tico-Flickr_147_obras-a78bfa)](https://www.flickr.com/photos/160460775@N03/)
+[![Instagram](https://img.shields.io/badge/Instagram-%40miguel.quinteiro-ec4899)](https://www.instagram.com/miguel.quinteiro/)
 [![Cafecito](https://img.shields.io/badge/Apoyar_Investigaci%C3%B3n-Cafecito_AR-f5b942)](https://cafecito.app/miguelquinteiro)
 [![Ko-fi](https://img.shields.io/badge/Support_Research-Ko--fi_%2F_PayPal-38bdf8)](https://ko-fi.com/miguelquinteiro)
 
@@ -13,6 +15,8 @@
 - **DOI oficial (Zenodo / CERN):** https://doi.org/10.5281/zenodo.24898474 *(todas las versiones: https://doi.org/10.5281/zenodo.24898473)*
 - **Portal Web Interactivo (3D/4D + PDFs):** https://miguelquinteiro.github.io/Teoria-Estructural-Sudoku-Grillas/
 - **Video divulgativo (YouTube, 6 min):** https://youtu.be/GNo_ex2OfgI
+- **Galería de Arte Matemático (Flickr · 147 obras):** https://www.flickr.com/photos/160460775@N03/
+- **Instagram:** https://www.instagram.com/miguel.quinteiro/
 - **Apoyar la investigación:** 🇦🇷 [Cafecito (Mercado Pago AR)](https://cafecito.app/miguelquinteiro) · 🌍 [Ko-fi (PayPal USD)](https://ko-fi.com/miguelquinteiro)
 - **Versión consolidada:** `v2.0.4` (diciembre de 2026)
 
